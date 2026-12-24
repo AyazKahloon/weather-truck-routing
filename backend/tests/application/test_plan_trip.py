@@ -280,6 +280,26 @@ async def test_departure_is_entered_in_origin_local_time() -> None:
     assert result.routes[0].checkpoints[0].checkpoint.eta_utc == result.departure_utc
 
 
+@pytest.mark.parametrize(
+    ("local", "now", "expected_utc"),
+    [
+        # 02:30 does not exist on the spring-forward night; it is read with the standard-time
+        # offset (-6 h), so the truck leaves at 03:30 daylight time, never an hour early.
+        (datetime(2027, 3, 14, 2, 30), datetime(2027, 3, 13, tzinfo=UTC), (2027, 3, 14, 8, 30)),
+        # 01:30 happens twice on the fall-back night; the first one (daylight time, -5 h) is used.
+        (datetime(2027, 11, 7, 1, 30), datetime(2027, 11, 6, tzinfo=UTC), (2027, 11, 7, 6, 30)),
+    ],
+)
+async def test_daylight_saving_edges_resolve_deterministically(
+    local: datetime, now: datetime, expected_utc: tuple[int, ...]
+) -> None:
+    result = await use_case(FakeRoutingProvider(routes=[STRAIGHT]), now=now).execute(
+        request(departure_local=local)
+    )
+
+    assert result.departure_utc == datetime(*expected_utc, tzinfo=UTC)
+
+
 async def test_each_checkpoint_gets_its_own_timezone() -> None:
     class ByLongitude:
         def tz_for(self, point: LatLon) -> str:
