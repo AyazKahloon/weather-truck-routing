@@ -1,0 +1,62 @@
+[project]
+name = "truckroute"
+version = "0.1.0"
+description = "Weather-aware truck routing backend (Django + DRF)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django>=5.1,<6",
+    "django-cors-headers>=4.9.0",
+    "django-environ>=0.14.0",
+    "djangorestframework>=3.18.3",
+    "drf-spectacular>=0.30.0",
+    "httpx>=0.29.0",
+    "polyline>=2.0.5",
+    "redis>=5",
+    "timezonefinder>=9.2.0",
+]
+
+[dependency-groups]
+dev = [
+    "django-stubs>=6.1.3",
+    "djangorestframework-stubs>=3.18.2",
+    "hypothesis>=6.177.5",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "N", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["truckroute", "config", "tests"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["truckroute/domain", "truckroute/application"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings_test"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers --cov=truckroute --cov-report=term-missing"
+filterwarnings = ["error::RuntimeWarning"]
+
+[tool.coverage.run]
+branch = true
+source = ["truckroute"]
+
+[tool.coverage.report]
+skip_empty = true

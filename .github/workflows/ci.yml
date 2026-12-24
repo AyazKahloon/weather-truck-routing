@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install Python and dependencies
+        run: uv sync --locked
+      - name: Ruff lint
+        run: uv run ruff check .
+      - name: Ruff format
+        run: uv run ruff format --check .
+      - name: Mypy (strict on domain + application)
+        run: uv run mypy
+      - name: Pytest with coverage
+        run: uv run pytest --cov-report=xml
+        env:
+          DJANGO_SECRET_KEY: ci-only-secret
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pnpm --filter ./frontend typecheck
+      - name: ESLint
+        run: pnpm --filter ./frontend lint
+      - name: Prettier
+        run: pnpm --filter ./frontend format:check
+      - name: Vitest
+        run: pnpm --filter ./frontend test
+      - name: Build
+        run: pnpm --filter ./frontend build

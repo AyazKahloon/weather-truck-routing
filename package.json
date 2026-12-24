@@ -1,0 +1,19 @@
+{
+  "name": "weather-truck-routing",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"pnpm dev:api\" \"pnpm dev:web\"",
+    "dev:api": "uv --directory backend run python manage.py runserver 8000",
+    "dev:web": "pnpm --filter ./frontend dev",
+    "test": "pnpm test:api && pnpm test:web",
+    "test:api": "uv --directory backend run pytest",
+    "test:web": "pnpm --filter ./frontend test",
+    "lint": "pnpm lint:api && pnpm lint:web",
+    "lint:api": "uv --directory backend run ruff check . && uv --directory backend run ruff format --check . && uv --directory backend run mypy",
+    "lint:web": "pnpm --filter ./frontend typecheck && pnpm --filter ./frontend lint && pnpm --filter ./frontend format:check"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  }
+}
