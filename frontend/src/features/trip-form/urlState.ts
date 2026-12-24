@@ -4,7 +4,9 @@ import { INTERVALS, scenarioLive } from './schema'
 /** Shareable URLs (Spec §10.5): trip inputs mirrored into the query string. A link with a
  * complete trip re-runs the plan on load. Example:
  * ?from=Dallas, TX&from_at=32.7767,-96.797&from_tz=America/Chicago&to=…&depart=2026-12-28T08:00
- *  &load=42000&every=25&scenario=calm */
+ *  &load=42000&every=25&scenario=calm
+ * `depart` is optional: without it the trip leaves at the form's default (tomorrow 8:00 AM at the
+ * origin), so a demo link written once keeps working instead of expiring into the past. */
 
 const LOCAL_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
 
@@ -53,6 +55,6 @@ export function decodeTrip(search: string, defaults: TripFormValues) {
   if (interval) values.intervalMi = interval
   const scenario = params.get('scenario')
   if (scenario) values.scenario = scenario
-  const complete = Boolean(values.origin && values.destination && depart)
+  const complete = Boolean(values.origin && values.destination)
   return { values, complete }
 }

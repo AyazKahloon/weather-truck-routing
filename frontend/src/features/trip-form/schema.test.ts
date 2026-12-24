@@ -88,6 +88,15 @@ describe('shareable URL', () => {
     expect(decoded).toEqual({ values: trip, complete: true })
   })
 
+  it('runs a link without a departure at the default departure (evergreen demo links)', () => {
+    const trip = valid()
+    const params = new URLSearchParams(encodeTrip(trip))
+    params.delete('depart')
+    const decoded = decodeTrip(`?${params.toString()}`, defaultValues(NOW))
+    expect(decoded.complete).toBe(true)
+    expect(decoded.values.departureLocal).toBe(defaultValues(NOW).departureLocal)
+  })
+
   it('ignores malformed values and does not auto-run an incomplete trip', () => {
     const decoded = decodeTrip('?from=Dallas&from_at=abc&every=7&depart=soon', defaultValues(NOW))
     expect(decoded.complete).toBe(false)

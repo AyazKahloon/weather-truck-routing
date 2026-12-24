@@ -367,3 +367,11 @@ def test_cors_allows_only_the_configured_origin(client: APIClient) -> None:
 
 def test_unknown_url_is_404(client: APIClient) -> None:
     assert client.get("/api/nope").status_code == 404
+
+
+def test_interactive_api_docs_render(client: APIClient) -> None:
+    response = client.get("/api/docs/")
+
+    assert response.status_code == 200
+    assert "swagger-ui" in response.content.decode()
+    assert "/api/schema/" in response.content.decode()

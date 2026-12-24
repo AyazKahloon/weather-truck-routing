@@ -16,11 +16,11 @@ Vercel URL.
    - **Config file:** Railway picks up `backend/railway.json` by itself. It sets the builder
      (Railpack), the start command and the health check:
 
-     | Setting | Value |
-     |---|---|
-     | Builder | Railpack (native Python 3.12 from `.python-version`, dependencies from `uv.lock`) |
-     | Start command | `gunicorn config.wsgi:application --config gunicorn.conf.py` |
-     | Health check path | `/api/health/` |
+     | Setting           | Value                                                                             |
+     | ----------------- | --------------------------------------------------------------------------------- |
+     | Builder           | Railpack (native Python 3.12 from `.python-version`, dependencies from `uv.lock`) |
+     | Start command     | `gunicorn config.wsgi:application --config gunicorn.conf.py`                      |
+     | Health check path | `/api/health/`                                                                    |
 
    - **Region:** pick the region closest to your Upstash database. In the Upstash console,
      **spotter-db → Details** shows its region; for example, Upstash `us-east-1` (N. Virginia)
@@ -30,15 +30,15 @@ Vercel URL.
    `https://weather-truck-routing-production.up.railway.app`.
 4. **Variables:** add these, typing the values yourself:
 
-   | Name | Value |
-   |---|---|
-   | `DJANGO_SECRET_KEY` | a long random string; generate one with `python -c "import secrets; print(secrets.token_urlsafe(50))"` |
-   | `STADIA_MAPS_API_KEY` | your Stadia key |
-   | `UPSTASH_REDIS_URL` | the **TCP** URL from Upstash (`rediss://default:…@…upstash.io:6379`), not the REST URL |
-   | `ALLOWED_HOSTS` | `<your-app>.up.railway.app,healthcheck.railway.app` (Railway's health check uses the second host) |
-   | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` for now; you replace it in step 3 |
-   | `NUM_PROXIES` | `1` (the client IP is the last hop Railway's proxy adds; used by the rate limits) |
-   | `DJANGO_DEBUG` | `false` |
+   | Name                   | Value                                                                                                  |
+   | ---------------------- | ------------------------------------------------------------------------------------------------------ |
+   | `DJANGO_SECRET_KEY`    | a long random string; generate one with `python -c "import secrets; print(secrets.token_urlsafe(50))"` |
+   | `STADIA_MAPS_API_KEY`  | your Stadia key                                                                                        |
+   | `UPSTASH_REDIS_URL`    | the **TCP** URL from Upstash (`rediss://default:…@…upstash.io:6379`), not the REST URL                 |
+   | `ALLOWED_HOSTS`        | `<your-app>.up.railway.app,healthcheck.railway.app` (Railway's health check uses the second host)      |
+   | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` for now; you replace it in step 3                                              |
+   | `NUM_PROXIES`          | `1` (the client IP is the last hop Railway's proxy adds; used by the rate limits)                      |
+   | `DJANGO_DEBUG`         | `false`                                                                                                |
 
 5. Wait for the deploy to turn green, then open `https://<your-app>.up.railway.app/api/health/`.
    It should answer `{"status": "ok"}`.
@@ -49,13 +49,13 @@ Vercel URL.
    `AyazKahloon/weather-truck-routing`.
 2. **Root Directory:** `frontend`. Vercel reads `frontend/vercel.json`:
 
-   | Setting | Value |
-   |---|---|
-   | Framework | Vite |
-   | Install command | `pnpm install --frozen-lockfile` |
-   | Build command | `pnpm build` |
-   | Output directory | `dist` |
-   | Rewrites | every path → `/index.html`, so shared trip links open directly |
+   | Setting          | Value                                                          |
+   | ---------------- | -------------------------------------------------------------- |
+   | Framework        | Vite                                                           |
+   | Install command  | `pnpm install --frozen-lockfile`                               |
+   | Build command    | `pnpm build`                                                   |
+   | Output directory | `dist`                                                         |
+   | Rewrites         | every path → `/index.html`, so shared trip links open directly |
 
 3. **Environment Variables:** `VITE_API_BASE_URL` = `https://<your-app>.up.railway.app` (no
    trailing slash). This one is not a secret; it ends up in the browser bundle.

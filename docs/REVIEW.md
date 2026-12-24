@@ -37,7 +37,7 @@ None.
 - **Ranking (§6):** strict lexicographic order; miles compared at 0.1 and average risk at 0.01;
   a full tie keeps the provider order (route ids are assigned in that order).
 - **Forecast hour (§7.5, D8):** the ETA is rounded up to the hour. The heatmap starts at the
-  rounded-up departure hour, so heatmap hour *h* is the D8 hour for "departure + *h*". The
+  rounded-up departure hour, so heatmap hour _h_ is the D8 hour for "departure + _h_". The
   frontend measures slider time from the exact departure.
 - **Units:** Open-Meteo is requested in mph and inches, and the adapter refuses any other unit.
   Stadia is requested in miles.
