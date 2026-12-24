@@ -317,7 +317,7 @@ If the winner itself has No Travel miles, add a warning: `"No route is fully saf
 - Raise `BeyondForecastHorizon` if outside the provider's returned range
 
 ### 7.6 Alternatives (alternatives.py)
-1. Request `alternatives=2` from the provider.
+1. Request `alternates=2` from the provider (Valhalla's parameter name).
 2. **Deduplicate:** sample a candidate route every 1 mi; `overlap = fraction of samples within 0.5 mi of an existing route`. If `overlap > 0.8`, it's a duplicate.
 3. If fewer than 3 distinct routes: generate via-points from the primary route:
    - Take the point at 50% of route distance; compute the bearing of the origin→destination line; offset **perpendicular** (±90°) by `d = clamp(0.12 × straight_line_miles, 15, 80)` miles.
@@ -382,8 +382,19 @@ The port takes `departure_utc`; the Stadia adapter converts it to the origin's l
 - Multi-leg trips (via-points): concatenate legs' shapes (drop the duplicated join point) and maneuvers (offset shape indices).
 - Errors: Valhalla returns an error code and message in JSON when no route exists, which becomes the domain error `NoRouteFound` (HTTP 404).
 
+**Verified in Phase 1 (2026-12-24):**
+- The request body above works as written. Response `trip` keys: `locations, legs, summary, status_message, status, units, language, warnings`; `alternates[]` items are `{"trip": {...}}`. The maneuvers' `length`/`time` sum exactly to `trip.summary`, and the last maneuver's `end_shape_index` equals the last decoded shape index.
+- `trip.locations[]` echoes each location with `date_time` (local), `time_zone_name` and `time_zone_offset`.
+- For long trips (Dallas→Denver included), `trip.warnings` contains code `402` ("Distance exceeded max_timedep_distance for depart_at, falling back to bidirectional A*"): the departure time is **ignored for routing**. Harmless: ETAs come from maneuver times.
+- **Alternates depend on distance:** Dallas→Denver (≈850 mi) returns primary + 2 alternates; Los Angeles→New York (≈2,850 mi) returns **0 alternates**. Long trips rely entirely on the via-point fallback (7.6). In the LA→NY spike, the 50% detours were duplicates (overlap 0.82 / 0.89), 33%-left was distinct (0.42), and 66% left/right were distinct (0.60 / 0.55): up to ~6 extra routing calls per plan, so route caching and the daily cap matter.
+- A middle location with `"type": "through"` returns a **single leg** (only `break` locations split legs). Leg concatenation is kept as a safety net. With 3 locations `alternates` returns 0, as expected.
+- Errors come back as **HTTP 400** with `{"error_code": <int>, "error": "<message>", "status_code": 400, "status": "Bad Request"}` (e.g. code `154`, "Path distance exceeds the max distance limit: 5000000 meters"). The adapter maps a Valhalla error body to `NoRouteFound`.
+- Dense shapes: ≈9,000–10,000 points per Dallas→Denver route, so display geometry must be simplified.
+
 **Autocomplete:**
-- Stadia Geocoding autocomplete endpoint (check in Phase 1 whether the current docs use `/geocoding/v1/autocomplete` or the v2 equivalent) with `text=<query>`, `boundary.country=USA`, `size=5`, `api_key=...`. Map each feature to `{label, lat, lon}`.
+- Endpoint (verified): `GET https://api.stadiamaps.com/geocoding/v1/autocomplete` with `text=<query>`, `boundary.country=USA`, `size=5`, `api_key=...`. Each feature has `properties.label` (e.g. "Dallas, TX, USA") and `geometry.coordinates` as `[lon, lat]`. Map each feature to `{label, lat, lon}`.
+- The v2 endpoint (`/geocoding/v2/autocomplete`) returns `geometry: null` (coordinates need a second place-details call), so **v1 is used**.
+- Results include counties (e.g. "Dallas County, IA") alongside cities.
 
 **Shared rules:**
 - **Quota guard:** Redis counter `routing:calls:{YYYY-MM-DD}`; refuse once `ROUTING_DAILY_CAP` (default 300) is reached, returning 503 with a friendly message. Autocomplete gets its own cap `GEOCODE_DAILY_CAP` (default 2,000).
@@ -392,8 +403,15 @@ The port takes `departure_utc`; the Stadia adapter converts it to the origin's l
 
 ### 8.3 Open-Meteo adapter
 - Endpoint: `GET https://api.open-meteo.com/v1/forecast`
-- Params (verify in Phase 1): `latitude=a,b,c`, `longitude=x,y,z` (multi-location), `hourly=wind_speed_10m,wind_gusts_10m,rain,showers,snowfall`, `wind_speed_unit=mph`, `precipitation_unit=inch`, `timeformat=unixtime`, `timezone=GMT`, `forecast_days` covering the trip (max allowed by the API)
+- Params (verified in Phase 1): `latitude=a,b,c`, `longitude=x,y,z` (multi-location), `hourly=wind_speed_10m,wind_gusts_10m,rain,showers,snowfall`, `wind_speed_unit=mph`, `precipitation_unit=inch`, `timeformat=unixtime`, `timezone=GMT`, and `start_hour` / `end_hour` covering exactly the needed hours (see below; replaces `forecast_days`)
 - **Confirm snowfall units** when `precipitation_unit=inch` (it should be inches; if it is cm, convert ×0.393701 in the mapper)
+- **Verified in Phase 1 (2026-12-24):**
+  - Snowfall **is in inches** with `precipitation_unit=inch` (`hourly_units.snowfall = "inch"`; it is `cm` only with `mm`). Wind units are reported as `"mp/h"`. No conversion needed.
+  - Multiple locations → the response is a **JSON list** (one object per location, in request order); a single location → a **plain object**. The mapper must accept both.
+  - `forecast_days` allows **0–16** (17 → HTTP 400). Instead of `forecast_days`, request only the needed window with `start_hour` / `end_hour` (`YYYY-MM-DDTHH:MM`, UTC with `timezone=GMT`, **both inclusive**: a 48 h window returns 49 values). `forecast_days` and a start/end window are mutually exclusive. Requesting less than 2 weeks also keeps each location counted as a single API call.
+  - Beyond the horizon → **HTTP 400** `{"reason": "Parameter 'start_hour' is out of allowed range from … to …", "error": true}`; the adapter maps this to `BeyondForecastHorizon` (D13).
+  - 50 locations × 49 hours in one request works (≈113 KB response).
+  - Timestamps are unix seconds at the top of each UTC hour.
 - Chunk points into requests of ≤ 50 locations; run ≤ 4 requests concurrently
 - Clean data: `None` → treat as 0 for precipitation, and as "missing" for wind (mark checkpoint `data_missing=True`, level computed from the remaining factors and flagged in the UI)
 

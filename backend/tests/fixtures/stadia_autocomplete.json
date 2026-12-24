@@ -1,0 +1,262 @@
+{
+ "bbox": [
+  -97.000482,
+  32.047202,
+  -86.806867,
+  41.863728
+ ],
+ "features": [
+  {
+   "type": "Feature",
+   "bbox": [
+    -97.000482,
+    32.613216,
+    -96.463738,
+    33.023792
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -96.784359,
+     32.736212
+    ]
+   },
+   "properties": {
+    "accuracy": "centroid",
+    "addendum": {
+     "concordances": {
+      "dbp:id": "Dallas",
+      "fb:id": "en.dallas",
+      "fct:id": "08c1dcac-8f76-11e1-848f-cfd5bf3ef515",
+      "fips:code": "4819000",
+      "gn:id": 4684888,
+      "gp:id": 2388929,
+      "loc:id": "n79023321",
+      "ne:id": 1159151235,
+      "nyt:id": "N50557194570297334931",
+      "qs_pg:id": 1147209,
+      "uscensus:geoid": "4819000",
+      "wd:id": "Q16557",
+      "wk:page": "Dallas"
+     }
+    },
+    "gid": "whosonfirst:locality:101724385",
+    "id": "101724385",
+    "label": "Dallas, TX, USA",
+    "layer": "locality",
+    "name": "Dallas",
+    "continent": "North America",
+    "continent_gid": "whosonfirst:continent:102191575",
+    "country": "United States",
+    "country_a": "USA",
+    "country_code": "US",
+    "country_gid": "whosonfirst:country:85633793",
+    "county": "Dallas County",
+    "county_gid": "whosonfirst:county:102080647",
+    "locality": "Dallas",
+    "locality_gid": "whosonfirst:locality:101724385",
+    "region": "Texas",
+    "region_a": "TX",
+    "region_gid": "whosonfirst:region:85688753",
+    "source": "whosonfirst",
+    "source_id": "101724385"
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    -94.280792,
+    41.503093,
+    -93.790463,
+    41.863728
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -94.039765,
+     41.683159
+    ]
+   },
+   "properties": {
+    "accuracy": "centroid",
+    "addendum": {
+     "concordances": {
+      "fips:code": "19049",
+      "hasc:id": "US.IA.DL",
+      "uscensus:geoid": "19049",
+      "wd:id": "Q110680"
+     }
+    },
+    "gid": "whosonfirst:county:102086525",
+    "id": "102086525",
+    "label": "Dallas County, IA, USA",
+    "layer": "county",
+    "name": "Dallas County",
+    "continent": "North America",
+    "continent_gid": "whosonfirst:continent:102191575",
+    "country": "United States",
+    "country_a": "USA",
+    "country_code": "US",
+    "country_gid": "whosonfirst:country:85633793",
+    "county": "Dallas County",
+    "county_gid": "whosonfirst:county:102086525",
+    "region": "Iowa",
+    "region_a": "IA",
+    "region_gid": "whosonfirst:region:85688713",
+    "source": "whosonfirst",
+    "source_id": "102086525"
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    -87.47308,
+    32.047202,
+    -86.806867,
+    32.729532
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -87.111517,
+     32.283851
+    ]
+   },
+   "properties": {
+    "accuracy": "centroid",
+    "addendum": {
+     "concordances": {
+      "fips:code": "01047",
+      "gp:id": 12587510,
+      "hasc:id": "US.AL.DL",
+      "uscensus:geoid": "01047",
+      "wd:id": "Q488847"
+     }
+    },
+    "gid": "whosonfirst:county:102085491",
+    "id": "102085491",
+    "label": "Dallas County, AL, USA",
+    "layer": "county",
+    "name": "Dallas County",
+    "continent": "North America",
+    "continent_gid": "whosonfirst:continent:102191575",
+    "country": "United States",
+    "country_a": "USA",
+    "country_code": "US",
+    "country_gid": "whosonfirst:country:85633793",
+    "county": "Dallas County",
+    "county_gid": "whosonfirst:county:102085491",
+    "region": "Alabama",
+    "region_a": "AL",
+    "region_gid": "whosonfirst:region:85688675",
+    "source": "whosonfirst",
+    "source_id": "102085491"
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    -96.924929,
+    32.877119,
+    -96.833397,
+    32.971068
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -96.854074,
+     32.899611
+    ]
+   },
+   "properties": {
+    "accuracy": "centroid",
+    "addendum": {
+     "concordances": {
+      "gp:id": 56022686,
+      "qs_pg:id": 1090954,
+      "wd:id": "Q7060014"
+     }
+    },
+    "gid": "whosonfirst:neighbourhood:85897335",
+    "id": "85897335",
+    "label": "Northwest Dallas, Dallas, TX, USA",
+    "layer": "neighbourhood",
+    "name": "Northwest Dallas",
+    "continent": "North America",
+    "continent_gid": "whosonfirst:continent:102191575",
+    "country": "United States",
+    "country_a": "USA",
+    "country_code": "US",
+    "country_gid": "whosonfirst:country:85633793",
+    "county": "Dallas County",
+    "county_gid": "whosonfirst:county:102080647",
+    "locality": "Dallas",
+    "locality_gid": "whosonfirst:locality:101724385",
+    "neighbourhood": "Northwest Dallas",
+    "neighbourhood_gid": "whosonfirst:neighbourhood:85897335",
+    "region": "Texas",
+    "region_a": "TX",
+    "region_gid": "whosonfirst:region:85688753",
+    "source": "whosonfirst",
+    "source_id": "85897335"
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    -96.91591,
+    32.987935,
+    -96.879108,
+    33.027048
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -96.791747,
+     32.976077
+    ]
+   },
+   "properties": {
+    "accuracy": "centroid",
+    "addendum": {
+     "concordances": {
+      "gp:id": 29229762,
+      "qs_pg:id": 351995,
+      "wd:id": "Q5434588"
+     }
+    },
+    "gid": "whosonfirst:neighbourhood:85870481",
+    "id": "85870481",
+    "label": "Far North Dallas, Dallas, TX, USA",
+    "layer": "neighbourhood",
+    "name": "Far North Dallas",
+    "continent": "North America",
+    "continent_gid": "whosonfirst:continent:102191575",
+    "country": "United States",
+    "country_a": "USA",
+    "country_code": "US",
+    "country_gid": "whosonfirst:country:85633793",
+    "county": "Dallas County",
+    "county_gid": "whosonfirst:county:102080647",
+    "locality": "Dallas",
+    "locality_gid": "whosonfirst:locality:101724385",
+    "neighbourhood": "Far North Dallas",
+    "neighbourhood_gid": "whosonfirst:neighbourhood:85870481",
+    "region": "Texas",
+    "region_a": "TX",
+    "region_gid": "whosonfirst:region:85688753",
+    "source": "whosonfirst",
+    "source_id": "85870481"
+   }
+  }
+ ],
+ "geocoding": {
+  "attribution": "https://stadiamaps.com/attribution/",
+  "query": {
+   "boundary.country": "USA",
+   "size": 5,
+   "text": "dallas"
+  }
+ },
+ "type": "FeatureCollection"
+}
