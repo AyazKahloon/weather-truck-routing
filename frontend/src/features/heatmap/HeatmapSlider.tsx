@@ -24,7 +24,7 @@ export function HeatmapSlider({ departureUtc, originTz, maxHour }: HeatmapSlider
   const label = `+${hour.toFixed(1)}h · ${formatEta(at, originTz)}`
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <button
         type="button"
         onClick={() => setPlaying(!isPlaying)}
@@ -58,7 +58,7 @@ export function HeatmapSlider({ departureUtc, originTz, maxHour }: HeatmapSlider
         </div>
       </div>
       <output
-        className="w-[11.5rem] shrink-0 text-right text-xs font-medium text-slate-900 tabular-nums"
+        className="order-first basis-full text-xs font-medium text-slate-900 tabular-nums lg:order-none lg:w-[11.5rem] lg:shrink-0 lg:basis-auto lg:text-right"
         aria-live="off"
       >
         {label}
