@@ -38,6 +38,7 @@ MIDDLEWARE = [
     # Plan and heatmap JSON compress ~10x; this matters for a smooth first render.
     "django.middleware.gzip.GZipMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -61,6 +62,22 @@ TIME_ZONE = "UTC"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
+
+# Production (DEBUG off): the host terminates TLS and forwards the original scheme. No redirect
+# to HTTPS here, because the host's internal health check calls the app over plain HTTP.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+
+# `manage.py check --deploy` warnings that do not apply to this API:
+SILENCED_SYSTEM_CHECKS = [
+    "security.W003",  # CSRF: no cookies or sessions; every endpoint is anonymous JSON.
+    "security.W008",  # HTTPS redirect: the host's edge forces HTTPS; its health check uses HTTP.
+    "security.W021",  # HSTS preload: needs a domain we own, not a shared *.up.railway.app one.
+]
 
 UPSTASH_REDIS_URL = env("UPSTASH_REDIS_URL")
 if UPSTASH_REDIS_URL:
