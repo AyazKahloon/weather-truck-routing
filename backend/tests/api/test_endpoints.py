@@ -21,6 +21,7 @@ from tests.fakes import (
     InMemoryPlanStore,
     line_route,
 )
+from truckroute.api.response_cache import cached_response
 from truckroute.api.serializers import (
     HeatmapResponseSerializer,
     PlanResponseSerializer,
@@ -254,6 +255,51 @@ def test_heatmap_for_a_fresh_plan(client: APIClient, container: Container) -> No
     assert payload["hours"] == 49
     assert len(payload["levels"]) == len(payload["points"])
     assert len(response.content) < 150_000
+
+
+def test_identical_plans_are_answered_from_the_response_cache(
+    client: APIClient, container: Container
+) -> None:
+    first = post_plan(client).json()
+    routing_calls = len(container.routing.calls)  # type: ignore[attr-defined]
+    weather_calls = len(container.live_weather.calls)  # type: ignore[attr-defined]
+
+    second = post_plan(client).json()
+
+    assert second == first
+    assert len(container.routing.calls) == routing_calls  # type: ignore[attr-defined]
+    assert len(container.live_weather.calls) == weather_calls  # type: ignore[attr-defined]
+
+
+def test_different_inputs_are_not_confused(client: APIClient, container: Container) -> None:
+    light = post_plan(client, load_lb=20_000).json()
+    heavy = post_plan(client, load_lb=45_000).json()
+
+    assert light["plan_id"] != heavy["plan_id"]
+
+
+def test_heatmap_is_answered_from_the_response_cache(
+    client: APIClient, container: Container
+) -> None:
+    plan_id = post_plan(client).json()["plan_id"]
+    first = client.get(f"/api/heatmap/{plan_id}").json()
+    weather_calls = len(container.live_weather.calls)  # type: ignore[attr-defined]
+
+    assert client.get(f"/api/heatmap/{plan_id}").json() == first
+    assert len(container.live_weather.calls) == weather_calls  # type: ignore[attr-defined]
+
+
+def test_responses_are_computed_when_the_cache_is_down() -> None:
+    class BrokenCache:
+        def get(self, *args: Any, **kwargs: Any) -> None:
+            raise ConnectionError("redis is down")
+
+        def set(self, *args: Any, **kwargs: Any) -> None:
+            raise ConnectionError("redis is down")
+
+    data = cached_response(BrokenCache(), "key", lambda: {"ok": True})  # type: ignore[arg-type]
+
+    assert data == {"ok": True}
 
 
 @pytest.mark.parametrize("plan_id", ["0" * 32, "not-a-plan-id"])

@@ -15,6 +15,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from truckroute.api import presenters
+from truckroute.api.response_cache import cached_response, response_key
 from truckroute.api.serializers import (
     ErrorSerializer,
     HeatmapResponseSerializer,
@@ -66,10 +67,16 @@ class PlanView(APIView):
     def post(self, request: Request) -> Response:
         body = PlanRequestSerializer(data=request.data)
         body.is_valid(raise_exception=True)
-        result = async_to_sync(get_container().plan_trip().execute)(
-            _plan_request(body.validated_data)
-        )
-        return Response(presenters.plan(result))
+        container = get_container()
+
+        def build() -> dict[str, Any]:
+            result = async_to_sync(container.plan_trip().execute)(
+                _plan_request(body.validated_data)
+            )
+            return presenters.plan(result)
+
+        key = response_key("plan", body.validated_data)
+        return Response(cached_response(container.cache, key, build))
 
 
 class HeatmapView(APIView):
@@ -77,8 +84,12 @@ class HeatmapView(APIView):
     def get(self, request: Request, plan_id: str) -> Response:
         if not PLAN_ID.match(plan_id):
             raise PlanNotFound("This plan has expired or does not exist. Plan the trip again.")
-        result = async_to_sync(get_container().build_heatmap().execute)(plan_id)
-        return Response(presenters.heatmap(result))
+        container = get_container()
+
+        def build() -> dict[str, Any]:
+            return presenters.heatmap(async_to_sync(container.build_heatmap().execute)(plan_id))
+
+        return Response(cached_response(container.cache, response_key("heatmap", plan_id), build))
 
 
 class ScenariosView(APIView):

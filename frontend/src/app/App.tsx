@@ -17,7 +17,8 @@ import { useResetForPlan } from '@/shared/store/ui'
 import { TooltipProvider } from '@/shared/ui/tooltip'
 import type { DemoTrip } from './demoTrips'
 import { ResultsPane } from './ResultsPane'
-import { RiskLegend } from './RiskLegend'
+import { PlaybackForPlan, TimelineDock } from './TimelineDock'
+import { useIsDesktop } from './useIsDesktop'
 
 // MapLibre is most of the bundle; the form renders while it loads (bundle-dynamic-imports).
 const MapView = lazy(() => import('@/features/map/MapView'))
@@ -48,6 +49,7 @@ function Planner() {
   const plan = usePlanTrip()
   const scenarios = useScenarios()
   const resetForPlan = useResetForPlan()
+  const isDesktop = useIsDesktop()
 
   const run = useCallback(
     (values: TripFormValues) => {
@@ -101,9 +103,15 @@ function Planner() {
         </div>
       ) : null}
 
-      <div className="glass pointer-events-auto absolute bottom-4 left-16 z-10 hidden rounded-full px-4 py-2 lg:block">
-        <RiskLegend />
-      </div>
+      {plan.isSuccess ? <PlaybackForPlan planId={plan.data.plan_id} /> : null}
+      {plan.isSuccess && isDesktop ? (
+        <section
+          aria-label="Forecast timeline"
+          className="glass pointer-events-auto absolute right-[432px] bottom-4 left-[412px] z-10 rounded-2xl px-4 py-3 animate-in fade-in-0 slide-in-from-bottom-2 duration-300"
+        >
+          <TimelineDock plan={plan.data} />
+        </section>
+      ) : null}
 
       {/* One set of panels: floating columns on desktop, a bottom sheet with tabs on mobile. */}
       <div
@@ -183,6 +191,14 @@ function Planner() {
             tab === 'routes' ? 'block' : 'hidden',
           )}
         >
+          {plan.isSuccess && !isDesktop ? (
+            <section
+              aria-label="Forecast timeline"
+              className="mb-4 border-b border-slate-200/70 pb-4"
+            >
+              <TimelineDock plan={plan.data} />
+            </section>
+          ) : null}
           <ResultsPane
             status={plan.status}
             plan={plan.data}
@@ -192,9 +208,6 @@ function Planner() {
             onRetry={() => submitted && run(submitted)}
             onDemo={runDemo}
           />
-          <div className="mt-4 border-t border-slate-200/70 pt-3 lg:hidden">
-            <RiskLegend />
-          </div>
         </aside>
       </div>
     </div>

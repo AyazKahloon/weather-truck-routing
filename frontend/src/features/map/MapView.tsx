@@ -1,5 +1,10 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { setWorkerUrl, type MapGeoJSONFeature, type MapLayerMouseEvent } from 'maplibre-gl'
+import {
+  setWorkerUrl,
+  type Map as MapLibreMap,
+  type MapGeoJSONFeature,
+  type MapLayerMouseEvent,
+} from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Map, {
@@ -9,8 +14,9 @@ import Map, {
   Source,
   type MapRef,
 } from 'react-map-gl/maplibre'
+import { HeatmapLayer } from '@/features/heatmap/HeatmapLayer'
 import type { PlanResponse } from '@/shared/api/client'
-import { useUiStore } from '@/shared/store/ui'
+import { useUiStore, type HoveredCheckpoint } from '@/shared/store/ui'
 import { CheckpointPopup } from './CheckpointPopup'
 import {
   checkpointFeatures,
@@ -21,6 +27,7 @@ import {
   routeFeatures,
 } from './geojson'
 import {
+  CHECKPOINT_FADE_MS,
   checkpointLayer,
   endpointLayer,
   LAYER,
@@ -31,6 +38,7 @@ import {
   SOURCE,
 } from './layers'
 import { mapPadding } from './padding'
+import { TruckMarker } from './TruckMarker'
 
 // MapLibre 6 looks for its worker next to its own module file, which Vite's dependency
 // bundling (dev) and hashed chunks (build) both move; point it at the real file instead.
@@ -54,7 +62,7 @@ interface MapViewProps {
 }
 
 /** The one map (Spec §10.4 rule 1): mounted once and never remounted. Sources change only when
- * a new plan arrives; hover and selection go through feature-state on the map instance. */
+ * a new plan arrives; hover, selection and the slider reach the map imperatively. */
 export default function MapView({ plan }: MapViewProps) {
   const mapRef = useRef<MapRef>(null)
   const planId = plan?.plan_id
@@ -65,7 +73,7 @@ export default function MapView({ plan }: MapViewProps) {
   // slow connection). 'load' stays as a fallback for a reused instance that already has a style.
   const [mapReady, setMapReady] = useState(false)
   const markReady = useCallback(() => setMapReady(true), [])
-  const hoverRef = useRef<{ source: string; id: string } | null>(null)
+  const routeHoverRef = useRef<{ source: string; id: string } | null>(null)
 
   const data = useMemo(
     () =>
@@ -80,20 +88,25 @@ export default function MapView({ plan }: MapViewProps) {
 
   // New plan: frame the routes. (A popup from an older plan hides itself: see popupCheckpoint.)
   useEffect(() => {
-    hoverRef.current = null
+    routeHoverRef.current = null
     const bounds = mapReady && plan && planBounds(plan)
     if (bounds) {
       mapRef.current?.fitBounds(bounds, { padding: mapPadding(), duration: FIT_DURATION_MS })
     }
   }, [plan, mapReady])
 
-  // Selection lives in the store; mirror it onto the map without re-rendering this component.
+  // Progressive rendering (§10.4 rule 6): the routes appear as grey lines at once; a couple of
+  // frames later the selection is inked and the checkpoints fade in. Selection then follows
+  // the store without re-rendering this component.
   useEffect(() => {
     if (!plan || !mapReady) return
+    const map = mapRef.current?.getMap()
+    if (!map) return
+    let revealed = false
+    let frame = 0
+
     const apply = (selectedId: string | null) => {
-      const map = mapRef.current?.getMap()
-      const ready = map?.getSource(SOURCE.routes) && map.getSource(SOURCE.labels)
-      if (!map || !ready || !map.getLayer(LAYER.checkpoints)) return false
+      if (!sourcesReady(map)) return false
       for (const route of plan.routes) {
         const state = { selected: route.id === selectedId }
         map.setFeatureState({ source: SOURCE.routes, id: route.id }, state)
@@ -102,49 +115,97 @@ export default function MapView({ plan }: MapViewProps) {
       map.setFilter(LAYER.checkpoints, ['==', ['get', 'routeId'], selectedId ?? ''])
       return true
     }
-    const map = mapRef.current?.getMap()
-    // Sources are added by react-map-gl once the style is in; until then retry as data lands.
-    const retry = () => {
-      if (apply(useUiStore.getState().selectedRouteId)) map?.off('sourcedata', retry)
+    const reveal = () => {
+      if (revealed || !sourcesReady(map)) return
+      revealed = true
+      map.off('sourcedata', scheduleReveal)
+      apply(useUiStore.getState().selectedRouteId)
+      setCheckpointOpacity(map, 1, CHECKPOINT_FADE_MS)
     }
-    if (!apply(useUiStore.getState().selectedRouteId)) map?.on('sourcedata', retry)
+    function scheduleReveal() {
+      if (revealed || frame) return
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          reveal()
+        })
+      })
+    }
+
+    if (map.getLayer(LAYER.checkpoints)) setCheckpointOpacity(map, 0, 0)
+    // Sources are added by react-map-gl once the style is in; until then wait for them.
+    if (sourcesReady(map)) scheduleReveal()
+    else map.on('sourcedata', scheduleReveal)
+
     const unsubscribe = useUiStore.subscribe((state, previous) => {
-      if (state.selectedRouteId !== previous.selectedRouteId) apply(state.selectedRouteId)
+      if (revealed && state.selectedRouteId !== previous.selectedRouteId) {
+        apply(state.selectedRouteId)
+      }
     })
     return () => {
       unsubscribe()
-      map?.off('sourcedata', retry)
+      map.off('sourcedata', scheduleReveal)
+      if (frame) cancelAnimationFrame(frame)
     }
   }, [plan, mapReady])
 
-  const setHover = useCallback((feature: MapGeoJSONFeature | undefined) => {
+  // Checkpoint hover lives in the store, so the risk strip and the map highlight each other.
+  useEffect(() => {
+    if (!plan || !mapReady) return
     const map = mapRef.current?.getMap()
     if (!map) return
-    const next =
-      feature?.id !== undefined ? { source: feature.source, id: String(feature.id) } : null
-    const previous = hoverRef.current
-    if (previous && (previous.id !== next?.id || previous.source !== next.source)) {
-      map.setFeatureState({ source: previous.source, id: previous.id }, { hover: false })
+    const setHover = (checkpoint: HoveredCheckpoint | null, hover: boolean) => {
+      if (!checkpoint || !map.getSource(SOURCE.checkpoints)) return
+      map.setFeatureState(
+        { source: SOURCE.checkpoints, id: checkpointKey(checkpoint.routeId, checkpoint.index) },
+        { hover },
+      )
     }
-    if (next) map.setFeatureState(next, { hover: true })
-    hoverRef.current = next
-    map.getCanvas().style.cursor = next ? 'pointer' : ''
-    const { hoverCheckpoint } = useUiStore.getState()
-    if (next?.source === SOURCE.checkpoints && feature) {
-      hoverCheckpoint({
-        routeId: String(feature.properties.routeId),
-        index: Number(feature.properties.index),
-      })
-    } else {
-      hoverCheckpoint(null)
+    setHover(useUiStore.getState().hoveredCheckpoint, true)
+    const unsubscribe = useUiStore.subscribe((state, previous) => {
+      if (state.hoveredCheckpoint === previous.hoveredCheckpoint) return
+      setHover(previous.hoveredCheckpoint, false)
+      setHover(state.hoveredCheckpoint, true)
+    })
+    return unsubscribe
+  }, [plan, mapReady])
+
+  const onHoverFeature = useCallback((feature: MapGeoJSONFeature | undefined) => {
+    const map = mapRef.current?.getMap()
+    if (!map) return
+    map.getCanvas().style.cursor = feature ? 'pointer' : ''
+
+    // Checkpoints: through the store (one source of truth for map + strip).
+    const { hoveredCheckpoint, hoverCheckpoint } = useUiStore.getState()
+    const checkpoint =
+      feature?.source === SOURCE.checkpoints
+        ? { routeId: String(feature.properties.routeId), index: Number(feature.properties.index) }
+        : null
+    if (
+      checkpoint?.routeId !== hoveredCheckpoint?.routeId ||
+      checkpoint?.index !== hoveredCheckpoint?.index
+    ) {
+      hoverCheckpoint(checkpoint)
     }
+
+    // Routes and their badges: straight onto the map.
+    const route =
+      feature && feature.source !== SOURCE.checkpoints && feature.id !== undefined
+        ? { source: feature.source, id: String(feature.id) }
+        : null
+    const previous = routeHoverRef.current
+    if (previous && (previous.id !== route?.id || previous.source !== route.source)) {
+      map.setFeatureState(previous, { hover: false })
+    }
+    if (route) map.setFeatureState(route, { hover: true })
+    routeHoverRef.current = route
   }, [])
 
   const onMouseMove = useCallback(
-    (event: MapLayerMouseEvent) => setHover(event.features?.[0]),
-    [setHover],
+    (event: MapLayerMouseEvent) => onHoverFeature(event.features?.[0]),
+    [onHoverFeature],
   )
-  const onMouseLeave = useCallback(() => setHover(undefined), [setHover])
+  const onMouseLeave = useCallback(() => onHoverFeature(undefined), [onHoverFeature])
 
   const onClick = useCallback(
     (event: MapLayerMouseEvent) => {
@@ -186,7 +247,7 @@ export default function MapView({ plan }: MapViewProps) {
     >
       <AttributionControl position="bottom-right" compact customAttribution={ATTRIBUTION} />
       <NavigationControl position="bottom-left" showCompass={false} />
-      {data ? (
+      {data && plan ? (
         <>
           <Source id={SOURCE.routes} type="geojson" data={data.routes} promoteId="id">
             <Layer {...routeCasingLayer} />
@@ -202,6 +263,8 @@ export default function MapView({ plan }: MapViewProps) {
             <Layer {...labelBadgeLayer} />
             <Layer {...labelTextLayer} />
           </Source>
+          {mapReady ? <HeatmapLayer planId={planId} /> : null}
+          {mapReady ? <TruckMarker plan={plan} /> : null}
         </>
       ) : null}
       {popup && popupCheckpoint ? (
@@ -214,4 +277,18 @@ export default function MapView({ plan }: MapViewProps) {
       ) : null}
     </Map>
   )
+}
+
+function sourcesReady(map: MapLibreMap): boolean {
+  return Boolean(
+    map.getSource(SOURCE.routes) && map.getSource(SOURCE.labels) && map.getLayer(LAYER.checkpoints),
+  )
+}
+
+function setCheckpointOpacity(map: MapLibreMap, opacity: number, durationMs: number) {
+  const transition = { duration: durationMs, delay: 0 }
+  map.setPaintProperty(LAYER.checkpoints, 'circle-opacity-transition', transition)
+  map.setPaintProperty(LAYER.checkpoints, 'circle-stroke-opacity-transition', transition)
+  map.setPaintProperty(LAYER.checkpoints, 'circle-opacity', opacity)
+  map.setPaintProperty(LAYER.checkpoints, 'circle-stroke-opacity', opacity)
 }

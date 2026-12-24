@@ -13,6 +13,7 @@ export const SOURCE = {
   checkpoints: 'checkpoints',
   labels: 'route-labels',
   endpoints: 'endpoints',
+  heatmap: 'heatmap',
 } as const
 
 export const LAYER = {
@@ -22,6 +23,7 @@ export const LAYER = {
   labelBadge: 'route-label-badge',
   labelText: 'route-label-text',
   endpoints: 'endpoints',
+  heatmap: 'heatmap',
 } as const
 
 const INK = '#0f172a'
@@ -115,9 +117,63 @@ export const checkpointLayer: LayerProps = {
     ],
     'circle-stroke-color': SURFACE,
     'circle-stroke-width': ['case', hovered, 3, 2],
-    'circle-opacity': 1,
-    'circle-opacity-transition': { duration: 300 },
+    // Start hidden: the map shows grey route lines first, then fades checkpoints in
+    // (progressive rendering, §10.4 rule 6). MapView sets these to 1.
+    'circle-opacity': 0,
+    'circle-stroke-opacity': 0,
   },
+}
+
+export const CHECKPOINT_FADE_MS = 400
+
+/** Colour by accumulated risk weight (level / 4). Low risk stays transparent so the shading
+ * only marks weather worth noticing; the stops sit on the levels' own colours. */
+const rgba = (hex: string, alpha: number) => {
+  const n = Number.parseInt(hex.slice(1), 16)
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`
+}
+
+export const heatmapLayer = {
+  id: LAYER.heatmap,
+  type: 'heatmap',
+  source: SOURCE.heatmap,
+  maxzoom: 10,
+  paint: {
+    'heatmap-weight': ['get', 'h0'],
+    // Tuned so an area of uniform level L reaches a density of about L / 4 (see heatmapData).
+    'heatmap-intensity': 2.1,
+    'heatmap-color': [
+      'interpolate',
+      ['linear'],
+      ['heatmap-density'],
+      0,
+      'rgba(0, 0, 0, 0)',
+      0.1,
+      rgba(colorOf('MODERATE'), 0),
+      0.25,
+      rgba(colorOf('MODERATE'), 0.42),
+      0.5,
+      rgba(colorOf('HIGH'), 0.5),
+      0.75,
+      rgba(colorOf('SEVERE'), 0.55),
+      1,
+      rgba(colorOf('NO_TRAVEL'), 0.6),
+    ],
+    'heatmap-opacity': heatmapOpacity(0),
+    // The slider cross-fades hours every frame; a style transition would make it lag behind.
+    'heatmap-opacity-transition': { duration: 0, delay: 0 },
+  },
+} satisfies LayerProps
+
+/** One heatmap layer per forecast hour; the slider shows at most two (see hourOpacities). */
+export function heatmapHourLayerId(hour: number): string {
+  return `${LAYER.heatmap}-${hour}`
+}
+
+/** An hour layer's opacity: its share of the current slider frame, faded out once zoomed into a
+ * few towns, where the heavy blur stops helping. Zoom-only, so changing it never re-tiles. */
+export function heatmapOpacity(share: number): ExpressionSpecification {
+  return ['interpolate', ['linear'], ['zoom'], 7.5, share, 9.5, 0]
 }
 
 export const labelBadgeLayer: LayerProps = {

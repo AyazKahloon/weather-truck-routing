@@ -4,7 +4,7 @@ const DESKTOP_MIN_WIDTH = 1024
 
 export function mapPadding() {
   if (window.innerWidth >= DESKTOP_MIN_WIDTH) {
-    return { top: 64, bottom: 80, left: 450, right: 480 }
+    return { top: 64, bottom: 220, left: 450, right: 480 } // clear of the timeline dock
   }
   return { top: 72, bottom: Math.round(window.innerHeight * 0.58), left: 24, right: 24 }
 }

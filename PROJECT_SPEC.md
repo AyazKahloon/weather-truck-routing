@@ -562,6 +562,7 @@ Always pair colour with a text label or icon (accessibility).
    ["+", ["*", ["get", `h${h}`], 1 - f], ["*", ["get", `h${n}`], f]]
    ```
    as `heatmap-weight`, where `h = floor(hour)`, `n = min(h + 1, 48)`, `f = hour - h`. No refetch, no `setData` on slide.
+   **Verified in Phase 7 (MapLibre 6.23):** changing a *data-driven* paint property such as this `heatmap-weight` makes MapLibre mark the whole source for `reload`, so the worker re-tiles the heatmap on every slider frame (`Style._updateLayer`; `setGlobalStateProperty` takes the same path). **Implemented instead:** one heatmap layer per forecast hour over the same source, each with the fixed weight `["get", "hN"]`; the slider cross-fades layers `h` and `h + 1` with `heatmap-opacity` = `sqrt(1 - f)` and `sqrt(f)` (`heatmap-opacity` is not data-driven, so it only repaints, and MapLibre skips drawing a heatmap layer whose opacity is 0). Same blend, same rAF and no-setData rules.
 3. Hover/selection via `feature-state` (set `promoteId` on sources).
 4. Define layer style objects as module-level constants (stable references).
 5. Zustand selectors so components subscribe only to the slice they use; `React.memo` on cards and lists.
@@ -571,6 +572,7 @@ Always pair colour with a text label or icon (accessibility).
 9. `fitBounds` to the routes with `duration: 800`.
 10. WebGL unsupported → friendly fallback message.
 11. Target: steady 60 fps while dragging the slider with Chrome CPU throttled 4×. Record the result in the README.
+    **Measured in Phase 7:** at 1× the slider (drag and playback) holds 57–60 fps, the same as panning the map. On the development laptop (Intel UHD integrated GPU) 4× throttling brings *plain map panning* down to 9–26 fps, so 60 fps at 4× is not reachable there for any MapLibre frame; the slider frames cost the same as pan frames (numbers in the README).
 
 ### 10.5 State
 - Server state: TanStack Query (`usePlanTrip` mutation, `useHeatmap(planId)`, `usePlaceSuggest(q)`).
