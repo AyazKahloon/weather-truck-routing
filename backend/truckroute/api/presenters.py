@@ -5,9 +5,15 @@ from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 
-from truckroute.application.dto import CheckpointPlan, HeatmapResult, PlanResult, RoutePlan
+from truckroute.application.dto import (
+    CheckpointPlan,
+    HeatmapResult,
+    PlaceResult,
+    PlanResult,
+    RoutePlan,
+)
 from truckroute.domain import constants as c
-from truckroute.domain.models import LatLon, PlaceSuggestion, RouteSummary
+from truckroute.domain.models import LatLon, RouteSummary
 
 MILES_DECIMALS = 1
 WEATHER_DECIMALS = 2
@@ -27,13 +33,14 @@ def _optional(value: float | None) -> float | None:
     return None if value is None else round(value, WEATHER_DECIMALS)
 
 
-def suggestions(results: Iterable[PlaceSuggestion]) -> dict[str, Any]:
+def suggestions(results: Iterable[PlaceResult]) -> dict[str, Any]:
     return {
         "results": [
             {
                 "label": s.label,
                 "lat": round(s.position.lat, c.COORDINATE_DECIMALS),
                 "lon": round(s.position.lon, c.COORDINATE_DECIMALS),
+                "tz": s.tz,
             }
             for s in results
         ]

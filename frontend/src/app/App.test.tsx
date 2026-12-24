@@ -2,27 +2,31 @@ import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 
+vi.mock('@/features/map/padding', () => ({ webglSupported: () => false, mapPadding: () => ({}) }))
+
 describe('App', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
-  it('shows the backend status when the health check succeeds', async () => {
+  it('renders the trip form and the demo trips', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: 'ok' }), { status: 200 })),
+      vi.fn().mockResolvedValue(new Response(JSON.stringify([]), { status: 200 })),
     )
 
     render(<App />)
 
-    expect(await screen.findByText('Backend status: ok')).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Plan a trip' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /find the safest route/i })).toBeInTheDocument()
+    expect(await screen.findByText('Dallas → Denver')).toBeInTheDocument()
   })
 
-  it('shows an error when the backend is unreachable', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Failed to fetch')))
+  it('explains when the map cannot be drawn', () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('[]', { status: 200 })))
 
     render(<App />)
 
-    expect(await screen.findByText('Backend unreachable (Failed to fetch)')).toBeInTheDocument()
+    expect(screen.getByText('The map needs WebGL')).toBeInTheDocument()
   })
 })

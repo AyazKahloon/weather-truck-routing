@@ -60,7 +60,7 @@ class Container:
         return BuildHeatmapUseCase(plans=self.plans, weather_for=self.weather_for)
 
     def autocomplete(self) -> AutocompleteUseCase:
-        return AutocompleteUseCase(geocoding=self.geocoding)
+        return AutocompleteUseCase(geocoding=self.geocoding, timezones=self.timezones)
 
 
 def build_container() -> Container:

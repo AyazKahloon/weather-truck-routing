@@ -36,6 +36,13 @@ class PlanRequest:
 
 
 @dataclass(frozen=True, slots=True)
+class PlaceResult:
+    label: str
+    position: LatLon
+    tz: str
+
+
+@dataclass(frozen=True, slots=True)
 class CheckpointPlan:
     checkpoint: Checkpoint
     tz: str

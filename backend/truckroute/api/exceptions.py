@@ -5,10 +5,11 @@ of domain errors are written for the driver; unexpected errors are logged and st
 """
 
 import logging
+import math
 from typing import Any
 
 from rest_framework import status
-from rest_framework.exceptions import APIException, ValidationError
+from rest_framework.exceptions import APIException, Throttled, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
@@ -62,11 +63,21 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
     detail = (
         response.data.get("detail", "Request failed.") if isinstance(response.data, dict) else ""
     )
+    if isinstance(exc, Throttled):
+        detail = _throttled_message(exc.wait)
     error = error_response(response.status_code, str(code).upper(), str(detail))
     for header in ("Retry-After", "Allow"):
         if header in response:
             error[header] = response[header]
     return error
+
+
+def _throttled_message(wait_s: float | None) -> str:
+    if wait_s is None:
+        return "Too many requests from your network. Please try again shortly."
+    minutes = max(1, math.ceil(wait_s / 60))
+    unit = "minute" if minutes == 1 else "minutes"
+    return f"Too many requests from your network. Try again in {minutes} {unit}."
 
 
 def _first_problem(detail: Any, path: str = "") -> str:

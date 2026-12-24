@@ -56,6 +56,7 @@ class PlaceSuggestionSerializer(serializers.Serializer[dict[str, object]]):
     label = serializers.CharField()
     lat = serializers.FloatField()
     lon = serializers.FloatField()
+    tz = serializers.CharField(help_text="IANA timezone of the place, e.g. America/Chicago.")
 
 
 class SuggestResponseSerializer(serializers.Serializer[dict[str, object]]):

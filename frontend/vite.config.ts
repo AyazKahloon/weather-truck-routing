@@ -10,6 +10,10 @@ export default defineConfig({
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
   server: { port: 5173, strictPort: true },
+  // MapLibre alone is ~1 MB minified; it is a lazy chunk loaded after the form renders.
+  build: { chunkSizeWarningLimit: 1100 },
+  // MapLibre's worker is an ES module (see MapView).
+  worker: { format: 'es' },
   test: {
     globals: true,
     environment: 'jsdom',

@@ -10,6 +10,7 @@ from tests.fakes import (
     NOW,
     FakeGeocodingProvider,
     FakeWeatherProvider,
+    FixedTimezones,
     InMemoryPlanStore,
     calm,
     fixed_clock,
@@ -136,14 +137,19 @@ async def test_calm_weather_is_low_everywhere() -> None:
 async def test_autocomplete_passes_real_queries_through() -> None:
     geocoding = FakeGeocodingProvider()
 
-    results = await AutocompleteUseCase(geocoding=geocoding).execute("dal")
+    results = await AutocompleteUseCase(geocoding=geocoding, timezones=FixedTimezones()).execute(
+        "dal"
+    )
 
     assert results[0].label == "Dallas, TX, USA"
+    assert results[0].tz == "America/Chicago"
     assert geocoding.calls == ["dal"]
 
 
 async def test_autocomplete_skips_one_letter_queries() -> None:
     geocoding = FakeGeocodingProvider()
 
-    assert await AutocompleteUseCase(geocoding=geocoding).execute(" d ") == []
+    use_case = AutocompleteUseCase(geocoding=geocoding, timezones=FixedTimezones())
+
+    assert await use_case.execute(" d ") == []
     assert geocoding.calls == []

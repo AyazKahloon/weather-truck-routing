@@ -224,6 +224,9 @@ def test_plan_is_throttled_at_20_an_hour(client: APIClient, container: Container
 
     assert_error(response, 429, "THROTTLED")
     assert "Retry-After" in response
+    assert response.json()["error"]["message"] == (
+        "Too many requests from your network. Try again in 60 minutes."
+    )
 
 
 def test_wrong_method_is_405(client: APIClient, container: Container) -> None:
@@ -270,6 +273,7 @@ def test_suggest_returns_label_lat_lon(client: APIClient, container: Container) 
         "label": "Dallas, TX, USA",
         "lat": DALLAS.lat,
         "lon": DALLAS.lon,
+        "tz": "America/Chicago",
     }
 
 

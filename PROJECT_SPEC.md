@@ -450,7 +450,7 @@ All responses JSON. Errors: `{"error": {"code": "BEYOND_FORECAST", "message": "â
 
 ### `GET /api/places/suggest?q=dallas`
 ```json
-{ "results": [ { "label": "Dallas, TX, United States", "lat": 32.7767, "lon": -96.797 } ] }
+{ "results": [ { "label": "Dallas, TX, United States", "lat": 32.7767, "lon": -96.797, "tz": "America/Chicago" } ] }
 ```
 
 ### `POST /api/plan`

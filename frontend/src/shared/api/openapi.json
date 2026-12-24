@@ -1,0 +1,712 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Weather-Aware Truck Routing API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health/": {
+      "get": {
+        "operationId": "health_retrieve",
+        "description": "Liveness probe for the host's health check and the uptime monitor.",
+        "tags": ["health"],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/heatmap/{plan_id}": {
+      "get": {
+        "operationId": "heatmap_retrieve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "tags": ["heatmap"],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeatmapResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/places/suggest": {
+      "get": {
+        "operationId": "places_suggest_retrieve",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Place name, at least 2 characters"
+          }
+        ],
+        "tags": ["places"],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/plan": {
+      "post": {
+        "operationId": "plan_create",
+        "tags": ["plan"],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/scenarios": {
+      "get": {
+        "operationId": "scenarios_list",
+        "tags": ["scenarios"],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Scenario"
+                  }
+                }
+              }
+            },
+            "description": ""
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Checkpoint": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "mile": {
+            "type": "number",
+            "format": "double"
+          },
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lon": {
+            "type": "number",
+            "format": "double"
+          },
+          "eta_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tz": {
+            "type": "string",
+            "description": "IANA timezone of the checkpoint, for local ETAs (D10)."
+          },
+          "weather": {
+            "$ref": "#/components/schemas/Weather"
+          },
+          "risk": {
+            "$ref": "#/components/schemas/Risk"
+          },
+          "data_missing": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data_missing",
+          "eta_utc",
+          "index",
+          "lat",
+          "lon",
+          "mile",
+          "risk",
+          "tz",
+          "weather"
+        ]
+      },
+      "DecidingCriterionEnum": {
+        "enum": ["no_travel_mi", "severe_mi", "high_mi", "avg_risk", "duration_s"],
+        "type": "string",
+        "description": "* `no_travel_mi` - no_travel_mi\n* `severe_mi` - severe_mi\n* `high_mi` - high_mi\n* `avg_risk` - avg_risk\n* `duration_s` - duration_s"
+      },
+      "DriversEnum": {
+        "enum": ["wind", "wind+load", "rain", "snow"],
+        "type": "string",
+        "description": "* `wind` - wind\n* `wind+load` - wind+load\n* `rain` - rain\n* `snow` - snow"
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": ["error"]
+      },
+      "ErrorBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": ["code", "message"]
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": ["status"]
+      },
+      "HeatmapBounds": {
+        "type": "object",
+        "properties": {
+          "bbox": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "[min_lon, min_lat, max_lon, max_lat] of the heatmap corridor.",
+            "maxItems": 4,
+            "minItems": 4
+          }
+        },
+        "required": ["bbox"]
+      },
+      "HeatmapResponse": {
+        "type": "object",
+        "properties": {
+          "start_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hours": {
+            "type": "integer"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "description": "[lon, lat] pairs (GeoJSON order)."
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "maximum": 4,
+                "minimum": 0
+              }
+            },
+            "description": "One row per point, one risk level (0-4) per hour from departure."
+          }
+        },
+        "required": ["hours", "levels", "points", "start_utc"]
+      },
+      "IntervalMiEnum": {
+        "enum": [10, 25, 50],
+        "type": "integer",
+        "description": "* `10` - 10\n* `25` - 25\n* `50` - 50"
+      },
+      "LevelEnum": {
+        "enum": ["LOW", "MODERATE", "HIGH", "SEVERE", "NO_TRAVEL"],
+        "type": "string",
+        "description": "* `LOW` - LOW\n* `MODERATE` - MODERATE\n* `HIGH` - HIGH\n* `SEVERE` - SEVERE\n* `NO_TRAVEL` - NO_TRAVEL"
+      },
+      "NullEnum": {
+        "enum": [null]
+      },
+      "PlaceInput": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "format": "double",
+            "maximum": 90.0,
+            "minimum": -90.0
+          },
+          "lon": {
+            "type": "number",
+            "format": "double",
+            "maximum": 180.0,
+            "minimum": -180.0
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": ["lat", "lon"]
+      },
+      "PlaceSuggestion": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lon": {
+            "type": "number",
+            "format": "double"
+          },
+          "tz": {
+            "type": "string",
+            "description": "IANA timezone of the place, e.g. America/Chicago."
+          }
+        },
+        "required": ["label", "lat", "lon", "tz"]
+      },
+      "PlanRequest": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/PlaceInput"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/PlaceInput"
+          },
+          "departure_local": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Wall-clock time at the origin, YYYY-MM-DDTHH:MM (D9)."
+          },
+          "load_lb": {
+            "type": "number",
+            "format": "double",
+            "maximum": 80000,
+            "minimum": 1
+          },
+          "interval_mi": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IntervalMiEnum"
+              }
+            ],
+            "default": 25
+          },
+          "scenario": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": ["departure_local", "destination", "load_lb", "origin"]
+      },
+      "PlanResponse": {
+        "type": "object",
+        "properties": {
+          "plan_id": {
+            "type": "string"
+          },
+          "departure_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recommended_route_id": {
+            "type": "string"
+          },
+          "deciding_criterion": {
+            "nullable": true,
+            "description": "The summary field that separated the winner from the runner-up.\n\n* `no_travel_mi` - no_travel_mi\n* `severe_mi` - severe_mi\n* `high_mi` - high_mi\n* `avg_risk` - avg_risk\n* `duration_s` - duration_s",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DecidingCriterionEnum"
+              },
+              {
+                "$ref": "#/components/schemas/NullEnum"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "notice": {
+            "type": "string",
+            "nullable": true
+          },
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            }
+          },
+          "heatmap": {
+            "$ref": "#/components/schemas/HeatmapBounds"
+          }
+        },
+        "required": [
+          "deciding_criterion",
+          "departure_utc",
+          "heatmap",
+          "notice",
+          "plan_id",
+          "reason",
+          "recommended_route_id",
+          "routes"
+        ]
+      },
+      "Risk": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/LevelEnum"
+          },
+          "drivers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DriversEnum"
+            }
+          },
+          "rule": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": ["drivers", "level", "rule"]
+      },
+      "Route": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "geometry": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "description": "[lon, lat] pairs (GeoJSON order)."
+          },
+          "distance_mi": {
+            "type": "number",
+            "format": "double"
+          },
+          "duration_s": {
+            "type": "number",
+            "format": "double"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Summary"
+          },
+          "checkpoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Checkpoint"
+            }
+          }
+        },
+        "required": ["checkpoints", "distance_mi", "duration_s", "geometry", "id", "summary"]
+      },
+      "Scenario": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": ["description", "id", "name"]
+      },
+      "SuggestResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceSuggestion"
+            }
+          }
+        },
+        "required": ["results"]
+      },
+      "Summary": {
+        "type": "object",
+        "properties": {
+          "no_travel_mi": {
+            "type": "number",
+            "format": "double"
+          },
+          "severe_mi": {
+            "type": "number",
+            "format": "double"
+          },
+          "high_mi": {
+            "type": "number",
+            "format": "double"
+          },
+          "moderate_mi": {
+            "type": "number",
+            "format": "double"
+          },
+          "low_mi": {
+            "type": "number",
+            "format": "double"
+          },
+          "avg_risk": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": ["avg_risk", "high_mi", "low_mi", "moderate_mi", "no_travel_mi", "severe_mi"]
+      },
+      "Weather": {
+        "type": "object",
+        "properties": {
+          "wind_mph": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "gust_mph": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "rain_in_hr": {
+            "type": "number",
+            "format": "double"
+          },
+          "snow_in_hr": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": ["gust_mph", "rain_in_hr", "snow_in_hr", "wind_mph"]
+      }
+    }
+  }
+}
