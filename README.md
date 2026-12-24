@@ -220,4 +220,3 @@ a property test checks that it never suggests a worse key).
 - [docs/DEPLOY.md](docs/DEPLOY.md): free hosting on Vercel (backend and frontend) + Upstash
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md): fps and API measurements
 - [docs/REVIEW.md](docs/REVIEW.md): the independent review
-- [LOOM_SCRIPT.md](LOOM_SCRIPT.md): the walkthrough video script

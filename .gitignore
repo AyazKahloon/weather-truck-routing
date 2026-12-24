@@ -32,3 +32,6 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Personal Loom recording script (kept locally, not published)
+LOOM_SCRIPT.md
