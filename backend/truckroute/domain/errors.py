@@ -39,3 +39,15 @@ class BeyondForecastHorizon(DomainError):
 
 class NoRouteFound(DomainError):
     """The routing provider could not find a truck route between the given points."""
+
+
+class UnknownScenario(DomainError):
+    """The requested simulated-weather scenario does not exist."""
+
+
+class UpstreamUnavailable(DomainError):
+    """An external provider failed, timed out or answered in an unexpected way."""
+
+
+class QuotaExceeded(DomainError):
+    """The daily cap on calls to a paid external API has been reached."""

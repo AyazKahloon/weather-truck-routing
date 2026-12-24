@@ -62,3 +62,5 @@ source = ["truckroute"]
 
 [tool.coverage.report]
 skip_empty = true
+# Protocol method bodies are never executed.
+exclude_also = ['^\s*\.\.\.$']

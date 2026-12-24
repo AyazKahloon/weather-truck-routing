@@ -6,9 +6,18 @@ from enum import IntEnum, StrEnum
 from itertools import pairwise
 
 from truckroute.domain.constants import MAX_LATITUDE, MAX_LONGITUDE
-from truckroute.domain.errors import InvalidCheckpoints, InvalidCoordinate
+from truckroute.domain.errors import (
+    BeyondForecastHorizon,
+    InvalidCheckpoints,
+    InvalidCoordinate,
+    InvalidGeometry,
+    InvalidTimestamp,
+    InvalidWeatherValue,
+)
 
 MIN_PROFILE_POINTS = 2
+MIN_ROUTE_POINTS = 2
+ONE_HOUR = timedelta(hours=1)
 
 
 class RiskLevel(IntEnum):
@@ -120,6 +129,79 @@ class RouteShape:
 
 
 @dataclass(frozen=True, slots=True)
+class RawRoute:
+    """A route as the routing provider returned it, already in domain units: points, route
+    miles at each point (scaled to the provider's distance) and the maneuver time profile."""
+
+    points: tuple[LatLon, ...]
+    cum_miles: tuple[float, ...]
+    distance_mi: float
+    duration_s: float
+    time_profile: TimeProfile
+
+    def __post_init__(self) -> None:
+        if len(self.points) != len(self.cum_miles) or len(self.points) < MIN_ROUTE_POINTS:
+            raise InvalidGeometry("a route needs ≥ 2 points with one cumulative mile per point")
+
+    def shape(self) -> RouteShape:
+        return RouteShape(points=self.points, cum_miles=self.cum_miles, duration_s=self.duration_s)
+
+
+@dataclass(frozen=True, slots=True)
+class PlaceSuggestion:
+    label: str
+    position: LatLon
+
+
+@dataclass(frozen=True, slots=True)
+class HourlySeries:
+    """Hourly forecast for one place. Index i is the hour start_utc + i hours (precipitation is
+    the total over the hour ending there). Wind may be None where the provider had no value."""
+
+    start_utc: datetime
+    wind_mph: tuple[float | None, ...]
+    gust_mph: tuple[float | None, ...]
+    rain_in_hr: tuple[float, ...]
+    snow_in_hr: tuple[float, ...]
+
+    def __post_init__(self) -> None:
+        lengths = {
+            len(self.wind_mph),
+            len(self.gust_mph),
+            len(self.rain_in_hr),
+            len(self.snow_in_hr),
+        }
+        if len(lengths) != 1 or not self.wind_mph:
+            raise InvalidWeatherValue("hourly series columns must be non-empty and equally long")
+        if not _is_utc_hour(self.start_utc):
+            raise InvalidTimestamp(f"series must start on a UTC hour, got {self.start_utc!r}")
+
+    @property
+    def hours(self) -> int:
+        return len(self.wind_mph)
+
+    @property
+    def last_hour(self) -> datetime:
+        return self.start_utc + (self.hours - 1) * ONE_HOUR
+
+    def sample_at(self, hour: datetime) -> WeatherSample:
+        if not _is_utc_hour(hour):
+            raise InvalidTimestamp(f"forecast lookups need a UTC hour, got {hour!r}")
+        index = int((hour - self.start_utc) / ONE_HOUR)
+        if not 0 <= index < self.hours:
+            raise BeyondForecastHorizon(
+                f"no forecast for {hour.isoformat()}: series covers "
+                f"{self.start_utc.isoformat()} to {self.last_hour.isoformat()}"
+            )
+        return WeatherSample(
+            wind_mph=self.wind_mph[index],
+            gust_mph=self.gust_mph[index],
+            rain_in_hr=self.rain_in_hr[index],
+            snow_in_hr=self.snow_in_hr[index],
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Checkpoint:
     index: int
     mile: float
@@ -194,3 +276,9 @@ class Recommendation:
 
 def _non_decreasing(values: tuple[float, ...]) -> bool:
     return all(b >= a for a, b in pairwise(values))
+
+
+def _is_utc_hour(moment: datetime) -> bool:
+    return moment.utcoffset() == timedelta(0) and moment == moment.replace(
+        minute=0, second=0, microsecond=0
+    )
