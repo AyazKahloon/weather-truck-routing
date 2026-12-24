@@ -330,10 +330,39 @@
           "weather"
         ]
       },
+      "CriterionEnum": {
+        "enum": ["no_travel_mi", "severe_mi", "high_mi", "avg_risk", "duration_s"],
+        "type": "string",
+        "description": "* `no_travel_mi` - no_travel_mi\n* `severe_mi` - severe_mi\n* `high_mi` - high_mi\n* `avg_risk` - avg_risk\n* `duration_s` - duration_s"
+      },
       "DecidingCriterionEnum": {
         "enum": ["no_travel_mi", "severe_mi", "high_mi", "avg_risk", "duration_s"],
         "type": "string",
         "description": "* `no_travel_mi` - no_travel_mi\n* `severe_mi` - severe_mi\n* `high_mi` - high_mi\n* `avg_risk` - avg_risk\n* `duration_s` - duration_s"
+      },
+      "DepartureAdvice": {
+        "type": "object",
+        "properties": {
+          "departure_utc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "offset_hours": {
+            "type": "integer",
+            "maximum": 12,
+            "minimum": 2
+          },
+          "route_id": {
+            "type": "string"
+          },
+          "criterion": {
+            "$ref": "#/components/schemas/CriterionEnum"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": ["criterion", "departure_utc", "offset_hours", "reason", "route_id"]
       },
       "DriversEnum": {
         "enum": ["wind", "wind+load", "rain", "snow"],
@@ -555,10 +584,20 @@
           },
           "heatmap": {
             "$ref": "#/components/schemas/HeatmapBounds"
+          },
+          "departure_advice": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DepartureAdvice"
+              }
+            ],
+            "nullable": true,
+            "description": "A later departure (2-12 h) that is strictly safer or faster, if one exists."
           }
         },
         "required": [
           "deciding_criterion",
+          "departure_advice",
           "departure_utc",
           "heatmap",
           "notice",

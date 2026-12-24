@@ -18,6 +18,8 @@
   at 25,000 lb and once at 45,000 lb
 - **Trip 3, scenario "Winter storm on I-80":** Salt Lake City, UT → Omaha, NE, 30,000 lb,
   every 25 mi
+- **Trip 4, scenario "Passing thunderstorms":** Dallas → Denver, 25,000 lb, leaving at 8:00 AM
+  (the default in the README link)
 
 ---
 
@@ -71,7 +73,19 @@ Open the **Trip 3** link. It plans on load.
   > version blended weights the way the spec said, and that made MapLibre re-tile the data on
   > every frame. I measured it, and now a slider frame costs the same as panning the map."
 
-## 4:15–6:00 · Code tour
+## 4:15–4:45 · Leave later?
+
+Open **Trip 4**. A blue card appears under the recommendation:
+
+> "Leaving at 12:00 PM avoids all 75 high miles."
+
+Click **Use this time**. The trip re-plans at noon, the card disappears and all routes are
+clear.
+
+> "The advisor re-scores later departures from the forecast it already has, with no extra
+> routing calls, and it only speaks up if the result is strictly better on the same ranking."
+
+## 4:45–6:00 · Code tour
 
 1. **`risk.py`:**
    > "The bands are data, not if-chains. Each edge and whether it's inclusive is written

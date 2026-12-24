@@ -94,3 +94,7 @@ SAME_PLACE_MI: Final = 1.0
 # --- §9 Display: route geometry sent to the browser is simplified to this tolerance.
 DISPLAY_SIMPLIFY_TOLERANCE_MI: Final = 0.05
 COORDINATE_DECIMALS: Final = 5
+
+# --- Phase 10 Departure-time advisor: later departures re-scored from the same forecast.
+ADVISOR_MAX_OFFSET_HOURS: Final = 12
+ADVISOR_STEP_HOURS: Final = 2

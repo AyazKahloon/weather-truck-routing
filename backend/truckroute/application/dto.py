@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from truckroute.domain.departure_advisor import DepartureAdvice
 from truckroute.domain.models import (
     Checkpoint,
     CheckpointRisk,
@@ -70,6 +71,7 @@ class PlanResult:
     notice: str | None
     routes: tuple[RoutePlan, ...]
     heatmap_bbox: tuple[float, float, float, float]
+    departure_advice: DepartureAdvice | None = None
 
 
 @dataclass(frozen=True, slots=True)

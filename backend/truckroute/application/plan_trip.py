@@ -27,6 +27,7 @@ from truckroute.application.dto import (
 from truckroute.domain import constants as c
 from truckroute.domain.alternatives import judge_candidate, route_labels, via_point_candidates
 from truckroute.domain.checkpoints import place_checkpoints
+from truckroute.domain.departure_advisor import TimedRoute, advise_departure
 from truckroute.domain.errors import (
     BeyondForecastHorizon,
     InvalidTripRequest,
@@ -121,7 +122,9 @@ class PlanTripUseCase:
             raise _beyond_forecast()
 
         cells = list(dict.fromkeys(round_coord(cp.position) for r in checkpoints for cp in r))
-        series = await weather.hourly(cells, window.first_hour, window.hours)
+        series = await weather.hourly(
+            cells, window.first_hour, window.hours + _advisor_hours(window, now)
+        )
 
         planned = [
             self._route_plan(route_id, route, route_checkpoints, series, request.load_lb, window)
@@ -129,6 +132,13 @@ class PlanTripUseCase:
         ]
         recommendation = recommend(
             [ScoredRoute(p.route_id, p.summary, p.duration_s) for p in planned]
+        )
+        advice = advise_departure(
+            [_timed(p, departure_utc) for p in planned],
+            series,
+            departure_utc,
+            request.load_lb,
+            origin_tz=self._timezones.tz_for(request.origin),
         )
 
         plan_id = uuid.uuid4().hex
@@ -154,6 +164,7 @@ class PlanTripUseCase:
             notice=_notice(len(candidates), recommendation.warning),
             routes=tuple(planned),
             heatmap_bbox=bounding_box(all_points, margin_mi=c.CORRIDOR_BUFFER_MI),
+            departure_advice=advice,
         )
 
     # --- departure ---------------------------------------------------------------------------
@@ -263,6 +274,26 @@ class PlanTripUseCase:
             summary=summary,
             checkpoints=tuple(planned),
         )
+
+
+def _advisor_hours(window: ForecastWindow, now: datetime) -> int:
+    """Extra forecast hours fetched with the plan so the departure advisor can look up to 12 h
+    later without another request; fewer near the end of the forecast."""
+    spare = int((last_forecast_hour(now) - window.last_hour) / timedelta(hours=1))
+    return max(0, min(c.ADVISOR_MAX_OFFSET_HOURS, spare))
+
+
+def _timed(route: RoutePlan, departure_utc: datetime) -> TimedRoute:
+    checkpoints = [p.checkpoint for p in route.checkpoints]
+    return TimedRoute(
+        route_id=route.route_id,
+        duration_s=route.duration_s,
+        checkpoint_miles=tuple(cp.mile for cp in checkpoints),
+        cells=tuple(round_coord(cp.position) for cp in checkpoints),
+        seconds_after_departure=tuple(
+            (cp.eta_utc - departure_utc).total_seconds() for cp in checkpoints
+        ),
+    )
 
 
 def _validate_places(origin: LatLon, destination: LatLon) -> None:

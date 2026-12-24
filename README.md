@@ -15,6 +15,8 @@ A 48-hour weather-risk heatmap with a time slider shows how conditions move alon
     `/?from=Salt+Lake+City%2C+UT%2C+USA&from_at=40.7608%2C-111.891&from_tz=America%2FDenver&to=Omaha%2C+NE%2C+USA&to_at=41.2565%2C-95.9345&to_tz=America%2FChicago&load=30000&every=25&scenario=winter-storm-i80`
   - Scenario, plains winds, at 45,000 lb (try 25,000 lb to see the load rule switch off):
     `/?from=Dallas%2C+TX%2C+USA&from_at=32.7767%2C-96.797&from_tz=America%2FChicago&to=Denver%2C+CO%2C+USA&to_at=39.7392%2C-104.9903&to_tz=America%2FDenver&load=45000&every=25&scenario=high-wind-plains`
+  - Departure advisor, passing thunderstorms (leave at 8 AM; the app suggests waiting 4 hours):
+    `/?from=Dallas%2C+TX%2C+USA&from_at=32.7767%2C-96.797&from_tz=America%2FChicago&to=Denver%2C+CO%2C+USA&to_at=39.7392%2C-104.9903&to_tz=America%2FDenver&load=25000&every=25&scenario=passing-storm`
 
 ![Timeline slider and heatmap](docs/slider.gif)
 
@@ -144,10 +146,10 @@ pnpm lint           # ruff, ruff format --check, mypy --strict, tsc, eslint, pre
 pnpm test:api       # backend only; the coverage table prints at the end
 ```
 
-- **Backend:** 432 tests; 100% coverage of `domain/` and `application/` (99% overall).
+- **Backend:** 449 tests; 100% coverage of `domain/` and `application/` (99% overall).
   They include Hypothesis property tests: more wind, rain, snow or load never makes a checkpoint
   safer, and shuffling the input never changes the ranking.
-- **Frontend:** 49 tests.
+- **Frontend:** 52 tests.
 - **No test calls a real API:** they use fakes, respx and saved provider responses in
   `backend/tests/fixtures/`.
 
@@ -176,6 +178,16 @@ Even an empty map pans at only about 26 fps at 4×. What keeps the slider cheap:
 | `GET /api/heatmap/{id}`                   | 0.66 s                                             | 15 ms            |
 | Heatmap payload                           | 26.8 KB JSON (235 points × 49 h), gzip on the wire |                  |
 
+## Departure-time advisor
+
+Each plan also asks: _would leaving later be safer?_ The backend re-scores departures +2, +4 …
++12 h from the forecast it already fetched; the routes stay the same and only the hour each
+checkpoint is reached changes. It suggests the earliest departure whose winner **strictly**
+beats the current one on the same ranking key, for example _"Leaving at Fri 12:00 PM avoids all
+75 high miles (Route B)."_ "Use this time" re-plans the trip with that departure. The advisor
+costs no extra routing calls and no extra weather locations (`domain/departure_advisor.py`;
+a property test checks that it never suggests a worse key).
+
 ## Known limitations
 
 - **Hours of Service are not modelled.** ETAs assume continuous driving with no mandatory rest
@@ -197,8 +209,7 @@ Even an empty map pans at only about 26 fps at 4×. What keeps the slider cheap:
   corridor.
 - **Commercial truck routing for production,** such as PC\*Miler or HERE, plus live traffic and
   closures.
-- **A departure-time advisor:** re-score departures over the next 12 hours from the
-  already-fetched forecast.
+- **Advise on rest stops as well as departures,** once ETAs know about Hours of Service.
 
 ## More
 

@@ -13,6 +13,7 @@ from truckroute.application.dto import (
     RoutePlan,
 )
 from truckroute.domain import constants as c
+from truckroute.domain.departure_advisor import DepartureAdvice
 from truckroute.domain.models import LatLon, RouteSummary
 
 MILES_DECIMALS = 1
@@ -57,6 +58,19 @@ def plan(result: PlanResult) -> dict[str, Any]:
         "notice": result.notice,
         "routes": [_route(route) for route in result.routes],
         "heatmap": {"bbox": [round(v, c.COORDINATE_DECIMALS) for v in result.heatmap_bbox]},
+        "departure_advice": _advice(result.departure_advice),
+    }
+
+
+def _advice(advice: DepartureAdvice | None) -> dict[str, Any] | None:
+    if advice is None:
+        return None
+    return {
+        "departure_utc": utc(advice.departure_utc),
+        "offset_hours": advice.offset_hours,
+        "route_id": advice.route_id,
+        "criterion": advice.criterion,
+        "reason": advice.reason,
     }
 
 

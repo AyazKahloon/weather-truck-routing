@@ -1,6 +1,6 @@
 import { ArrowRightIcon, CloudLightningIcon, RotateCcwIcon, TriangleAlertIcon } from 'lucide-react'
 import { RoutesPanel } from '@/features/routes-panel/RoutesPanel'
-import type { PlanResponse } from '@/shared/api/client'
+import type { DepartureAdvice, PlanResponse } from '@/shared/api/client'
 import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { DEMO_TRIPS, type DemoTrip } from './demoTrips'
@@ -14,13 +14,21 @@ interface ResultsPaneProps {
   scenarioName: string | null
   onRetry: () => void
   onDemo: (trip: DemoTrip) => void
+  onUseDeparture: (advice: DepartureAdvice) => void
 }
 
 export function ResultsPane(props: ResultsPaneProps) {
   if (props.status === 'pending') return <LoadingState />
   if (props.status === 'error') return <ErrorState error={props.error} onRetry={props.onRetry} />
   if (props.status === 'success' && props.plan) {
-    return <RoutesPanel plan={props.plan} loadLb={props.loadLb} scenarioName={props.scenarioName} />
+    return (
+      <RoutesPanel
+        plan={props.plan}
+        loadLb={props.loadLb}
+        scenarioName={props.scenarioName}
+        onUseDeparture={props.onUseDeparture}
+      />
+    )
   }
   return <IdleState onDemo={props.onDemo} />
 }

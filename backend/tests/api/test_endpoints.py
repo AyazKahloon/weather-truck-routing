@@ -345,6 +345,7 @@ def test_scenarios_list(client: APIClient) -> None:
         "winter-storm-i80",
         "high-wind-plains",
         "texas-rain-band",
+        "passing-storm",
         "calm",
     ]
     assert set(response.json()[0]) == {"id", "name", "description"}

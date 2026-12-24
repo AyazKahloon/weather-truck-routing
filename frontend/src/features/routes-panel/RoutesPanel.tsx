@@ -1,6 +1,7 @@
 import { FlaskConicalIcon, InfoIcon, OctagonAlertIcon, ShieldCheckIcon } from 'lucide-react'
-import type { PlanResponse } from '@/shared/api/client'
+import type { DepartureAdvice, PlanResponse } from '@/shared/api/client'
 import { formatPounds } from '@/shared/lib/format'
+import { DepartureAdviceCard } from './DepartureAdviceCard'
 import { RouteCard } from './RouteCard'
 import { WhyTable } from './WhyTable'
 
@@ -8,9 +9,10 @@ interface RoutesPanelProps {
   plan: PlanResponse
   loadLb: number
   scenarioName: string | null
+  onUseDeparture: (advice: DepartureAdvice) => void
 }
 
-export function RoutesPanel({ plan, loadLb, scenarioName }: RoutesPanelProps) {
+export function RoutesPanel({ plan, loadLb, scenarioName, onUseDeparture }: RoutesPanelProps) {
   const notices = splitNotice(plan.notice)
 
   return (
@@ -54,6 +56,10 @@ export function RoutesPanel({ plan, loadLb, scenarioName }: RoutesPanelProps) {
           </p>
         ) : null}
       </section>
+
+      {plan.departure_advice ? (
+        <DepartureAdviceCard advice={plan.departure_advice} onUse={onUseDeparture} />
+      ) : null}
 
       <section aria-label="Routes" className="flex flex-col gap-2">
         {plan.routes.map((route) => (

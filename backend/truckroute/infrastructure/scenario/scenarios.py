@@ -24,10 +24,16 @@ class StormCell:
 
 @dataclass(frozen=True, slots=True)
 class Scenario:
+    """Cell times are hours after the departure hour, so a scenario looks the same whenever the
+    trip leaves. A clock-anchored scenario counts them from midnight UTC of the departure day
+    instead, so its weather stays put when the departure moves: that is what lets the departure
+    advisor's "leave later" actually leave the storm behind."""
+
     id: str
     name: str
     description: str
     cells: tuple[StormCell, ...]
+    clock_anchored: bool = False
 
 
 def _cell(
@@ -86,6 +92,20 @@ SCENARIOS: dict[str, Scenario] = {
                 _cell(33.0, -100.0, radius_mi=70, rain=1.3, velocity=(18, 0)),
                 _cell(34.5, -99.5, radius_mi=70, rain=0.6, velocity=(18, 0)),
             ),
+        ),
+        Scenario(
+            id="passing-storm",
+            name="Passing thunderstorms",
+            description=(
+                "Severe thunderstorms north-west of Dallas from about 5 AM to noon Central time, "
+                "then clear skies. Try Dallas → Denver leaving at 8 AM: the advisor suggests "
+                "waiting."
+            ),
+            cells=(
+                _cell(33.5, -97.9, radius_mi=45, wind=52, rain=0.7, start_h=11, duration_h=7),
+                _cell(34.1, -98.6, radius_mi=45, wind=48, rain=0.6, start_h=11, duration_h=7),
+            ),
+            clock_anchored=True,
         ),
         Scenario(
             id="calm",

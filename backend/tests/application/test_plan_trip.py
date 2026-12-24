@@ -413,3 +413,51 @@ async def test_an_empty_route_list_is_no_route() -> None:
 
     with pytest.raises(NoRouteFound):
         await use_case(EmptyRouting(routes=[STRAIGHT])).execute(request())
+
+
+# --- departure-time advisor (Phase 10) --------------------------------------------------------
+
+
+def storm_for_the_first_hours(point: LatLon, hour: int) -> WeatherSample:
+    """Severe wind everywhere until hour index 3, calm afterwards."""
+    wind = 50.0 if hour < 4 else 5.0
+    return WeatherSample(wind_mph=wind, gust_mph=wind, rain_in_hr=0.0, snow_in_hr=0.0)
+
+
+async def test_the_plan_fetches_twelve_spare_hours_for_the_advisor() -> None:
+    weather = FakeWeatherProvider()
+    result = await use_case(FakeRoutingProvider(routes=[STRAIGHT]), weather).execute(request())
+
+    _, start, hours = weather.calls[0]
+    last_eta = max(cp.checkpoint.eta_utc for cp in result.routes[0].checkpoints)
+    trip_hours = int((last_eta - start) / timedelta(hours=1)) + 1  # ceil'd ETA hours, inclusive
+    assert hours in (trip_hours + 12, trip_hours + 13)  # +1 when the last ETA is not on the hour
+
+
+async def test_calm_weather_gives_no_departure_advice() -> None:
+    result = await use_case(FakeRoutingProvider(routes=[STRAIGHT])).execute(request())
+
+    assert result.departure_advice is None
+
+
+async def test_waiting_out_a_storm_is_suggested() -> None:
+    weather = FakeWeatherProvider(weather_at=storm_for_the_first_hours)
+    result = await use_case(FakeRoutingProvider(routes=[STRAIGHT]), weather).execute(request())
+
+    advice = result.departure_advice
+    assert advice is not None
+    assert advice.offset_hours == 4
+    assert advice.departure_utc == result.departure_utc + timedelta(hours=4)
+    assert advice.reason.startswith("Leaving at Mon 12:00 PM avoids all ")
+    assert advice.reason.endswith(" severe miles (Route A).")
+
+
+async def test_no_spare_hours_are_fetched_past_the_end_of_the_forecast() -> None:
+    weather = FakeWeatherProvider()
+    # Leaves 01:00 local on the last forecast day (07:00 UTC Jan 12); the forecast ends 23:00 UTC.
+    await use_case(FakeRoutingProvider(routes=[STRAIGHT]), weather).execute(
+        request(departure_local=datetime(2027, 1, 12, 1, 0))
+    )
+
+    _, start, hours = weather.calls[0]
+    assert start + timedelta(hours=hours - 1) <= datetime(2027, 1, 12, 23, tzinfo=UTC)

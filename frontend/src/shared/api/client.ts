@@ -12,6 +12,7 @@ export type IntervalMi = Schemas['IntervalMiEnum']
 export type PlaceSuggestion = Schemas['PlaceSuggestion']
 export type Scenario = Schemas['Scenario']
 export type HeatmapResponse = Schemas['HeatmapResponse']
+export type DepartureAdvice = Schemas['DepartureAdvice']
 
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
 

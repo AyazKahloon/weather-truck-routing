@@ -116,3 +116,17 @@ assumed. Each one is backed by tests or measurements.
 - **B27 · No HTTPS redirect in the app.** Railway's edge forces HTTPS, and its internal health
   check uses plain HTTP. HSTS, the proxy SSL header, nosniff and X-Frame-Options are on when
   `DEBUG` is off.
+
+### Departure-time advisor (Phase 10)
+
+- **B28 · The departure-time advisor (Phase 10) is a pure domain function.** It reuses the
+  classifier, scoring and ranking. A later departure is suggested only if its winner's key
+  (without the route-letter tiebreak) is strictly smaller, and the earliest such offset wins, so
+  it never says "wait" for nothing. The plan fetches up to 12 spare forecast hours for the same
+  locations (fewer near the forecast end), so the advisor needs no extra routing or weather
+  requests.
+- **B29 · A fifth scenario, "Passing thunderstorms", is clock-anchored.** The four spec scenarios
+  are timed from the departure, so their storms look the same whenever the trip leaves. That
+  makes them unable to show a departure advisor: re-planning later brings the storm back with
+  it. The new scenario counts its hours from midnight UTC instead (severe storms north-west of
+  Dallas from about 5 AM to noon Central time), so leaving later really does miss them.

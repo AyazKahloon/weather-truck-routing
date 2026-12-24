@@ -1,6 +1,6 @@
 """Synthetic scenario weather (Spec §8.4, §11.4): deterministic, and it exercises the rules."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -37,11 +37,12 @@ async def first_hour_level(scenario_id: str, point: LatLon, load_lb: float) -> R
     return classify(series.sample_at(START), load_lb).level
 
 
-def test_the_four_spec_scenarios_exist() -> None:
+def test_the_spec_scenarios_and_the_advisor_demo_exist() -> None:
     assert [s.id for s in list_scenarios()] == [
         "winter-storm-i80",
         "high-wind-plains",
         "texas-rain-band",
+        "passing-storm",
         "calm",
     ]
 
@@ -127,3 +128,18 @@ async def test_a_late_cell_fades_in_and_out() -> None:
     assert rain[10] == pytest.approx(1.0)
     assert rain[14] == pytest.approx(0.5)
     assert rain[16] == 0
+
+
+async def test_the_passing_storm_keeps_clock_time_whatever_the_departure() -> None:
+    """Clock-anchored: 16:00 UTC is stormy whether the series starts at 14:00 or at 10:00, and
+    it is clear by 20:00, so leaving later really does miss it."""
+    provider = ScenarioWeatherProvider(get_scenario("passing-storm"))
+    centre = get_scenario("passing-storm").cells[0].center_start
+    day = datetime(2026, 12, 28, tzinfo=UTC)
+
+    from_two = (await provider.hourly([centre], day + timedelta(hours=14), 12))[centre]
+    from_ten = (await provider.hourly([centre], day + timedelta(hours=10), 12))[centre]
+
+    assert from_two.wind_mph[2] == from_ten.wind_mph[6] >= 45  # both are 16:00 UTC
+    assert from_two.wind_mph[6] < 25  # 20:00 UTC: the storm is over
+    assert from_ten.wind_mph[0] < 25  # 10:00 UTC: not started yet

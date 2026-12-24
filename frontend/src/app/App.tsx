@@ -11,7 +11,9 @@ import { webglSupported } from '@/features/map/padding'
 import { defaultValues, toPlanRequest, type TripFormValues } from '@/features/trip-form/schema'
 import { TripForm } from '@/features/trip-form/TripForm'
 import { decodeTrip, encodeTrip } from '@/features/trip-form/urlState'
+import type { DepartureAdvice } from '@/shared/api/client'
 import { usePlanTrip, useScenarios } from '@/shared/api/queries'
+import { wallClock } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useResetForPlan } from '@/shared/store/ui'
 import { TooltipProvider } from '@/shared/ui/tooltip'
@@ -67,6 +69,17 @@ function Planner() {
     setInitial({ values: { ...defaultValues(), ...trip.values }, complete: true })
     setFormKey((key) => key + 1)
   }, [])
+
+  // The advisor's departure is a UTC instant; the form takes wall-clock time at the origin (D9).
+  const applyDeparture = useCallback(
+    (advice: DepartureAdvice) => {
+      if (!submitted?.origin) return
+      const departureLocal = wallClock(submitted.origin.tz, new Date(advice.departure_utc))
+      setInitial({ values: { ...submitted, departureLocal }, complete: true })
+      setFormKey((key) => key + 1)
+    },
+    [submitted],
+  )
 
   const scenarioName =
     submitted && submitted.scenario !== 'live'
@@ -207,6 +220,7 @@ function Planner() {
             scenarioName={scenarioName}
             onRetry={() => submitted && run(submitted)}
             onDemo={runDemo}
+            onUseDeparture={applyDeparture}
           />
         </aside>
       </div>

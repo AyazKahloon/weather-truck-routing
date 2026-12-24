@@ -31,7 +31,9 @@ class ScenarioWeatherProvider:
 
     def _series(self, point: LatLon, start_utc: datetime, hours: int) -> HourlySeries:
         wind, rain, snow = [], [], []
-        for hour in range(hours):
+        shift = _hours_since_utc_midnight(start_utc) if self._scenario.clock_anchored else 0
+        for index in range(hours):
+            hour = index + shift
             strengths = [(cell, _strength(cell, point, hour)) for cell in self._scenario.cells]
             wind.append(max([CALM_WIND_MPH, *(c.peak_wind_mph * s for c, s in strengths)]))
             rain.append(max([0.0, *(c.peak_rain_in_hr * s for c, s in strengths)]))
@@ -43,6 +45,10 @@ class ScenarioWeatherProvider:
             rain_in_hr=tuple(round(r, VALUE_DECIMALS) for r in rain),
             snow_in_hr=tuple(round(s, VALUE_DECIMALS) for s in snow),
         )
+
+
+def _hours_since_utc_midnight(moment: datetime) -> int:
+    return moment.hour
 
 
 def cell_center(cell: StormCell, hour: float) -> LatLon:

@@ -18,7 +18,7 @@ from django.core.cache import BaseCache
 logger = logging.getLogger(__name__)
 
 RESPONSE_TTL_S = 10 * 60
-KEY_VERSION = "v1"
+KEY_VERSION = "v2"  # bump whenever a cached response changes shape
 
 
 def response_key(kind: str, payload: Any) -> str:

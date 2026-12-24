@@ -113,7 +113,24 @@ export interface components {
          *     * `duration_s` - duration_s
          * @enum {string}
          */
+        CriterionEnum: "no_travel_mi" | "severe_mi" | "high_mi" | "avg_risk" | "duration_s";
+        /**
+         * @description * `no_travel_mi` - no_travel_mi
+         *     * `severe_mi` - severe_mi
+         *     * `high_mi` - high_mi
+         *     * `avg_risk` - avg_risk
+         *     * `duration_s` - duration_s
+         * @enum {string}
+         */
         DecidingCriterionEnum: "no_travel_mi" | "severe_mi" | "high_mi" | "avg_risk" | "duration_s";
+        DepartureAdvice: {
+            /** Format: date-time */
+            departure_utc: string;
+            offset_hours: number;
+            route_id: string;
+            criterion: components["schemas"]["CriterionEnum"];
+            reason: string;
+        };
         /**
          * @description * `wind` - wind
          *     * `wind+load` - wind+load
@@ -212,6 +229,8 @@ export interface components {
             notice: string | null;
             routes: components["schemas"]["Route"][];
             heatmap: components["schemas"]["HeatmapBounds"];
+            /** @description A later departure (2-12 h) that is strictly safer or faster, if one exists. */
+            departure_advice: components["schemas"]["DepartureAdvice"] | null;
         };
         Risk: {
             level: components["schemas"]["LevelEnum"];

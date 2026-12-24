@@ -117,6 +117,16 @@ class HeatmapBoundsSerializer(serializers.Serializer[dict[str, object]]):
     )
 
 
+class DepartureAdviceSerializer(serializers.Serializer[dict[str, object]]):
+    departure_utc = serializers.DateTimeField()
+    offset_hours = serializers.IntegerField(min_value=2, max_value=12)
+    route_id = serializers.CharField()
+    criterion = serializers.ChoiceField(
+        choices=["no_travel_mi", "severe_mi", "high_mi", "avg_risk", "duration_s"]
+    )
+    reason = serializers.CharField()
+
+
 class PlanResponseSerializer(serializers.Serializer[dict[str, object]]):
     plan_id = serializers.CharField()
     departure_utc = serializers.DateTimeField()
@@ -130,6 +140,10 @@ class PlanResponseSerializer(serializers.Serializer[dict[str, object]]):
     notice = serializers.CharField(allow_null=True)
     routes = RouteSerializer(many=True)
     heatmap = HeatmapBoundsSerializer()
+    departure_advice = DepartureAdviceSerializer(
+        allow_null=True,
+        help_text="A later departure (2-12 h) that is strictly safer or faster, if one exists.",
+    )
 
 
 class HeatmapResponseSerializer(serializers.Serializer[dict[str, object]]):
