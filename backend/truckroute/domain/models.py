@@ -202,6 +202,17 @@ class HourlySeries:
 
 
 @dataclass(frozen=True, slots=True)
+class StoredPlan:
+    """What the heatmap needs after the plan response: corridor-simplified routes, the hour
+    it starts (D11), the load for the classifier (D12) and which weather the plan used."""
+
+    routes: tuple[tuple[LatLon, ...], ...]
+    start_utc: datetime
+    load_lb: float
+    scenario: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class Checkpoint:
     index: int
     mile: float

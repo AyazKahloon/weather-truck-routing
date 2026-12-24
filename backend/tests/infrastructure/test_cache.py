@@ -8,12 +8,14 @@ import pytest
 from django.core.cache import caches
 
 from tests.conftest import load_fixture
-from truckroute.domain.models import HourlySeries, LatLon, PlaceSuggestion, RawRoute
+from truckroute.domain.errors import UpstreamUnavailable
+from truckroute.domain.models import HourlySeries, LatLon, PlaceSuggestion, RawRoute, StoredPlan
 from truckroute.infrastructure.cache import (
     MIN_WEATHER_HOURS,
     CachedGeocodingProvider,
     CachedRoutingProvider,
     CachedWeatherProvider,
+    CachePlanStore,
     route_from_cache,
     route_to_cache,
 )
@@ -183,3 +185,38 @@ async def test_geocode_cache_failure_falls_through() -> None:
     suggestions = await CachedGeocodingProvider(inner, BrokenCache()).suggest("dallas")  # type: ignore[arg-type]
 
     assert suggestions[0].label == "Dallas, TX, USA"
+
+
+# --- plans -----------------------------------------------------------------------------------
+
+
+def plan() -> StoredPlan:
+    return StoredPlan(
+        routes=(routes_from_response(load_fixture("stadia_route_via.json"))[0].points[:200],),
+        start_utc=START,
+        load_lb=42_000,
+        scenario="calm",
+    )
+
+
+class FailingWrites:
+    async def aset(self, *args: Any, **kwargs: Any) -> None:
+        raise ConnectionError("redis is down")
+
+
+async def test_a_plan_round_trips_through_the_cache() -> None:
+    store = CachePlanStore(caches["default"])
+
+    await store.save("p1", plan())
+
+    assert await store.load("p1") == plan()
+    assert await store.load("p2") is None
+
+
+async def test_a_plan_that_cannot_be_saved_fails_the_request() -> None:
+    with pytest.raises(UpstreamUnavailable):
+        await CachePlanStore(FailingWrites()).save("p1", plan())  # type: ignore[arg-type]
+
+
+async def test_a_plan_that_cannot_be_read_is_treated_as_missing() -> None:
+    assert await CachePlanStore(BrokenCache()).load("p1") is None  # type: ignore[arg-type]

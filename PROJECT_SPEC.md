@@ -332,7 +332,7 @@ If the winner itself has No Travel miles, add a warning: `"No route is fully saf
 
 ### 7.8 Corridor grid for the heatmap (corridor.py)
 - Inputs: simplified route geometries (Douglas–Peucker, tolerance ~0.5 mi), buffer = 40 mi
-- Grid spacing adapts to trip length so total points ≤ **1,200**: start at 0.15°, increase in 0.05° steps up to 0.5°
+- Grid spacing adapts to trip length so total points ≤ **300**: start at 0.15°, increase in 0.05° steps up to 0.8° (changed in Phase 5 from 1,200 / 0.5°: Open-Meteo's free-tier rate limit, see §8.3)
 - Keep grid points whose distance to any route ≤ buffer
 - Deduplicate with the same 0.1° rounding used for weather caching
 
@@ -411,6 +411,7 @@ The port takes `departure_utc`; the Stadia adapter converts it to the origin's l
   - `forecast_days` allows **0–16** (17 → HTTP 400). Instead of `forecast_days`, request only the needed window with `start_hour` / `end_hour` (`YYYY-MM-DDTHH:MM`, UTC with `timezone=GMT`, **both inclusive**: a 48 h window returns 49 values). `forecast_days` and a start/end window are mutually exclusive. Requesting less than 2 weeks also keeps each location counted as a single API call.
   - Beyond the horizon → **HTTP 400** `{"reason": "Parameter 'start_hour' is out of allowed range from … to …", "error": true}`; the adapter maps this to `BeyondForecastHorizon` (D13).
   - 50 locations × 49 hours in one request works (≈113 KB response).
+- **Verified in Phase 5 (2026-12-24): rate limits.** The free tier counts **every location as one API call** and enforces about **600 calls per minute, 5,000 per hour and 10,000 per day**. Beyond the minute limit it answers **HTTP 429** `{"reason": "Minutely API request limit exceeded. Please try again in one minute.", "error": true}`. A 1,200-point heatmap (≈1,000 locations for Dallas→Denver) cannot be fetched in one minute, so the corridor cap is **300** (§7.8). Measured plan needs: Dallas→Denver 48 / 95 / 225 locations and LA→NY 122 / 245 / 567 at 50 / 25 / 10 mi checkpoints. A plan plus its heatmap fits one minute except LA→NY at 10 mi, where the heatmap may return a "busy, try again in a minute" error (HTTP 503). A 429 is not retried: retrying would only add to the count.
   - Timestamps are unix seconds at the top of each UTC hour.
 - Chunk points into requests of ≤ 50 locations; run ≤ 4 requests concurrently
 - Clean data: `None` → treat as 0 for precipitation, and as "missing" for wind (mark checkpoint `data_missing=True`, level computed from the remaining factors and flagged in the UI)
@@ -445,7 +446,7 @@ Decorator classes wrapping the providers (same Protocol):
 
 ## 9. API contract (api/)
 
-All responses JSON. Errors: `{"error": {"code": "BEYOND_FORECAST", "message": "…"}}` with proper HTTP status (400 validation, 404 no route, 422 domain rule, 503 upstream/quota).
+All responses JSON. Errors: `{"error": {"code": "BEYOND_FORECAST", "message": "…"}}` with proper HTTP status (400 validation, 404 no route, 422 domain rule, 503 upstream/quota). Codes (Phase 5): `VALIDATION_ERROR`, `INVALID_REQUEST`, `UNKNOWN_SCENARIO` (400); `NO_ROUTE`, `PLAN_NOT_FOUND`, `NOT_FOUND` (404); `METHOD_NOT_ALLOWED` (405); `BEYOND_FORECAST`, `DOMAIN_RULE` (422); `THROTTLED` (429); `QUOTA_EXCEEDED`, `UPSTREAM_UNAVAILABLE` (503); `INTERNAL_ERROR` (500).
 
 ### `GET /api/places/suggest?q=dallas`
 ```json
@@ -470,6 +471,7 @@ Response:
   "plan_id": "c1f…",
   "departure_utc": "2026-12-28T14:00:00Z",
   "recommended_route_id": "B",
+  "deciding_criterion": "severe_mi",
   "reason": "Route B recommended: 0 severe miles vs 50 on Route A.",
   "notice": null,
   "routes": [
@@ -496,7 +498,8 @@ Response:
   "heatmap": { "bbox": [-105.5, 32.0, -96.0, 40.2] }
 }
 ```
-- Geometry: GeoJSON order `[lon, lat]`, coordinates rounded to 5 decimals, simplified for display.
+- Geometry: GeoJSON order `[lon, lat]`, coordinates rounded to 5 decimals, simplified for display (Douglas-Peucker, 0.05 mi).
+- `deciding_criterion` (added in Phase 5): the summary field that separated the winner from the runner-up (`no_travel_mi`, `severe_mi`, `high_mi`, `avg_risk`, `duration_s`), or `null` with a single route, so the WhyTable can highlight the deciding row without re-implementing the ranking. `notice` carries both the fewer-than-3-routes notice and the No Travel warning (§6).
 - Validation: origin ≠ destination; load 1–80,000 lb; interval ∈ {10, 25, 50}; departure not more than 1 h in the past and within the forecast window.
 
 ### `GET /api/heatmap/{plan_id}`
@@ -626,7 +629,7 @@ Use `pytest.mark.parametrize`. Must include at least:
 - `test_scoring.py`: hand-computed example routes.
 - `test_ranking.py`: each priority level decides correctly (one test per rule: No Travel, Severe, High, avg risk, duration); the worked example (A: 50 severe/10h, B: 75 high/11h, C: 25 high/12h → **C**); reason text content; warning when the winner has No Travel miles.
 - `test_alternatives.py`: duplicate detection (identical, 90% overlap, 50% overlap); via-point offset on the correct side and distance; clamping (15–80 mi); detour rejection (>1.5× duration).
-- `test_corridor.py`: point count ≤ 1,200; all points within buffer; spacing grows with trip length.
+- `test_corridor.py`: point count ≤ 300; all points within buffer; spacing grows with trip length.
 
 ### 11.4 Application tests (fakes)
 - `PlanTripUseCase` with `FakeRoutingProvider` (returns 1, 2 or 3 routes) and `FakeWeatherProvider`: returns 3 routes when possible, uses vias when needed, recommendation correct end to end, weather requested once per unique rounded coordinate.
@@ -954,7 +957,7 @@ Implement in truckroute/domain/:
   15–80 mi, left/right, then 33%/66%), detour rejection (> 1.5× fastest), labelling A/B/C.
   Keep this pure: it produces candidate via-points and judges candidate routes; it must not call
   any provider.
-- corridor.py (§7.8): adaptive grid ≤ 1,200 points within a 40 mi buffer of simplified routes.
+- corridor.py (§7.8): adaptive grid ≤ 300 points within a 40 mi buffer of simplified routes.
 - A round_coord helper (§7.9).
 
 Tests: everything in §11.3 for these modules plus the property tests from §11.2 for checkpoints

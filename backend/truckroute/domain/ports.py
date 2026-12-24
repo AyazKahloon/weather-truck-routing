@@ -8,7 +8,13 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Protocol
 
-from truckroute.domain.models import HourlySeries, LatLon, PlaceSuggestion, RawRoute
+from truckroute.domain.models import (
+    HourlySeries,
+    LatLon,
+    PlaceSuggestion,
+    RawRoute,
+    StoredPlan,
+)
 
 
 class RoutingProvider(Protocol):
@@ -41,3 +47,11 @@ class TimezoneLookup(Protocol):
     def tz_for(self, point: LatLon) -> str:
         """IANA timezone name, e.g. "America/Chicago"."""
         ...
+
+
+class PlanStore(Protocol):
+    """Keeps a plan between the plan response and the heatmap request (Spec §8.5)."""
+
+    async def save(self, plan_id: str, plan: StoredPlan) -> None: ...
+
+    async def load(self, plan_id: str) -> StoredPlan | None: ...

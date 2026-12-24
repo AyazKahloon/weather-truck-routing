@@ -41,6 +41,14 @@ class NoRouteFound(DomainError):
     """The routing provider could not find a truck route between the given points."""
 
 
+class InvalidTripRequest(DomainError):
+    """The request is well-formed but not a trip we can plan (same place, outside the US...)."""
+
+
+class PlanNotFound(DomainError):
+    """The plan id is unknown or its cached plan has expired."""
+
+
 class UnknownScenario(DomainError):
     """The requested simulated-weather scenario does not exist."""
 

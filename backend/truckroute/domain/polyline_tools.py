@@ -73,20 +73,42 @@ def simplify(points: Sequence[LatLon], tolerance_mi: float) -> list[LatLon]:
     limit. Always keeps both endpoints."""
     if len(points) < MIN_POINTS_TO_SIMPLIFY:
         return list(points)
+    lats = [p.lat for p in points]
+    lons = [p.lon for p in points]
     keep = [False] * len(points)
     keep[0] = keep[-1] = True
     stack = [(0, len(points) - 1)]
     while stack:
         first, last = stack.pop()
-        farthest, farthest_distance = -1, -1.0
-        for index in range(first + 1, last):
-            distance = distance_point_to_segment_miles(points[index], points[first], points[last])
-            if distance > farthest_distance:
-                farthest, farthest_distance = index, distance
-        if farthest_distance > tolerance_mi:
+        farthest, farthest_sq = _farthest_from_chord(lats, lons, first, last)
+        if farthest_sq > tolerance_mi * tolerance_mi:
             keep[farthest] = True
             stack.extend(((first, farthest), (farthest, last)))
     return [point for point, kept in zip(points, keep, strict=True) if kept]
+
+
+def _farthest_from_chord(
+    lats: Sequence[float], lons: Sequence[float], first: int, last: int
+) -> tuple[int, float]:
+    """Index of the point farthest from the chord first→last, and its squared distance in
+    miles. Uses one flat projection per chord (scaled at the chord's mid-latitude) with the
+    arithmetic inlined: simplifying a ~30,000-point cross-country route sits on the request
+    path, and per-point function calls made it several times slower."""
+    y_scale = MILES_PER_DEGREE_LAT
+    x_scale = y_scale * max(math.cos(math.radians((lats[first] + lats[last]) / 2)), MIN_COSINE)
+    ax, ay = lons[first] * x_scale, lats[first] * y_scale
+    dx, dy = lons[last] * x_scale - ax, lats[last] * y_scale - ay
+    length_sq = dx * dx + dy * dy
+    farthest, farthest_sq = first + 1, -1.0
+    for index in range(first + 1, last):
+        px, py = lons[index] * x_scale - ax, lats[index] * y_scale - ay
+        t = 0.0 if length_sq == 0 else (px * dx + py * dy) / length_sq
+        t = 0.0 if t < 0 else 1.0 if t > 1 else t
+        ex, ey = px - t * dx, py - t * dy
+        distance_sq = ex * ex + ey * ey
+        if distance_sq > farthest_sq:
+            farthest, farthest_sq = index, distance_sq
+    return farthest, farthest_sq
 
 
 class PolylineIndex:

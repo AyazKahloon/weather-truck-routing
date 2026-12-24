@@ -17,6 +17,7 @@ env = environ.Env(
     UPSTASH_REDIS_URL=(str, ""),
     OPEN_METEO_BASE_URL=(str, "https://api.open-meteo.com/v1"),
     LOG_LEVEL=(str, "INFO"),
+    NUM_PROXIES=(int, None),
 )
 environ.Env.read_env(BASE_DIR / ".env", parse_comments=True)
 
@@ -34,6 +35,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Plan and heatmap JSON compress ~10x; this matters for a smooth first render.
+    "django.middleware.gzip.GZipMiddleware",
     "django.middleware.common.CommonMiddleware",
 ]
 
@@ -68,13 +71,26 @@ if UPSTASH_REDIS_URL:
         }
     }
 else:
-    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    # LocMemCache keeps only 300 entries by default, but one cross-country plan and its
+    # heatmap store ~550 weather cells, so the default would evict a trip's cache at once.
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "OPTIONS": {"MAX_ENTRIES": 20_000},
+        }
+    }
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],
     "DEFAULT_PERMISSION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "EXCEPTION_HANDLER": "truckroute.api.exceptions.api_exception_handler",
+    "DEFAULT_THROTTLE_RATES": {"plan": "20/hour", "suggest": "120/hour"},
+    # Behind the host's proxy the client IP is the last X-Forwarded-For hop it added.
+    "NUM_PROXIES": env("NUM_PROXIES"),
 }
 
 SPECTACULAR_SETTINGS = {

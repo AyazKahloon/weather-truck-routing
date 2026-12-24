@@ -7,8 +7,12 @@ from django.conf import settings
 from django.core.cache import caches
 from django.core.cache.backends.base import BaseCache
 
+from truckroute.application.autocomplete import AutocompleteUseCase
+from truckroute.application.build_heatmap import BuildHeatmapUseCase
+from truckroute.application.plan_trip import PlanTripUseCase
 from truckroute.domain.ports import (
     GeocodingProvider,
+    PlanStore,
     RoutingProvider,
     TimezoneLookup,
     WeatherProvider,
@@ -17,6 +21,7 @@ from truckroute.infrastructure.cache import (
     CachedGeocodingProvider,
     CachedRoutingProvider,
     CachedWeatherProvider,
+    CachePlanStore,
 )
 from truckroute.infrastructure.http import client_factory
 from truckroute.infrastructure.openmeteo.client import OpenMeteoWeatherProvider
@@ -34,6 +39,7 @@ class Container:
     geocoding: GeocodingProvider
     live_weather: WeatherProvider
     timezones: TimezoneLookup
+    plans: PlanStore
     cache: BaseCache
 
     def weather_for(self, scenario_id: str | None) -> WeatherProvider:
@@ -41,6 +47,20 @@ class Container:
         if scenario_id is None:
             return self.live_weather
         return ScenarioWeatherProvider(get_scenario(scenario_id))
+
+    def plan_trip(self) -> PlanTripUseCase:
+        return PlanTripUseCase(
+            routing=self.routing,
+            weather_for=self.weather_for,
+            timezones=self.timezones,
+            plans=self.plans,
+        )
+
+    def build_heatmap(self) -> BuildHeatmapUseCase:
+        return BuildHeatmapUseCase(plans=self.plans, weather_for=self.weather_for)
+
+    def autocomplete(self) -> AutocompleteUseCase:
+        return AutocompleteUseCase(geocoding=self.geocoding)
 
 
 def build_container() -> Container:
@@ -65,6 +85,7 @@ def build_container() -> Container:
         geocoding=CachedGeocodingProvider(geocoding, shared_cache),
         live_weather=CachedWeatherProvider(weather, shared_cache),
         timezones=timezones,
+        plans=CachePlanStore(shared_cache),
         cache=shared_cache,
     )
 

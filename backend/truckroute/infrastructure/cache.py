@@ -14,7 +14,15 @@ import polyline
 from django.core.cache.backends.base import BaseCache
 
 from truckroute.domain.constants import HEATMAP_HOURS
-from truckroute.domain.models import HourlySeries, LatLon, PlaceSuggestion, RawRoute, TimeProfile
+from truckroute.domain.errors import UpstreamUnavailable
+from truckroute.domain.models import (
+    HourlySeries,
+    LatLon,
+    PlaceSuggestion,
+    RawRoute,
+    StoredPlan,
+    TimeProfile,
+)
 from truckroute.domain.polyline_tools import route_miles
 from truckroute.domain.ports import GeocodingProvider, RoutingProvider, WeatherProvider
 from truckroute.infrastructure.stadia.geocoding import normalize_query
@@ -24,6 +32,7 @@ logger = logging.getLogger(__name__)
 WEATHER_TTL_S = 60 * 60
 ROUTE_TTL_S = 6 * 60 * 60
 GEOCODE_TTL_S = 30 * 24 * 60 * 60
+PLAN_TTL_S = 60 * 60
 LOAD_BUCKET_LB = 5_000
 MIN_WEATHER_HOURS = HEATMAP_HOURS + 1
 POLYLINE_PRECISION = 6
@@ -192,6 +201,53 @@ class CachedGeocodingProvider:
         value = [(s.label, s.position.lat, s.position.lon) for s in suggestions]
         await _set_many(self._cache, {key: value}, self._ttl_s)
         return suggestions
+
+
+# --- plans -----------------------------------------------------------------------------------
+
+
+def plan_key(plan_id: str) -> str:
+    return f"plan:v1:{plan_id}"
+
+
+class CachePlanStore:
+    """Plans live only in the cache (the app has no database). Unlike the provider caches, a
+    write failure here is not hidden: without the stored plan the heatmap cannot be built,
+    so the error surfaces and the request fails clearly."""
+
+    def __init__(self, cache: BaseCache, ttl_s: int = PLAN_TTL_S) -> None:
+        self._cache = cache
+        self._ttl_s = ttl_s
+
+    async def save(self, plan_id: str, plan: StoredPlan) -> None:
+        value = {
+            "routes": [
+                polyline.encode([(p.lat, p.lon) for p in route], POLYLINE_PRECISION)
+                for route in plan.routes
+            ],
+            "start": int(plan.start_utc.timestamp()),
+            "load_lb": plan.load_lb,
+            "scenario": plan.scenario,
+        }
+        try:
+            await self._cache.aset(plan_key(plan_id), value, timeout=self._ttl_s)
+        except Exception as error:
+            logger.exception("could not store plan %s", plan_id)
+            raise UpstreamUnavailable("Could not save the plan; please try again.") from error
+
+    async def load(self, plan_id: str) -> StoredPlan | None:
+        value = (await _get_many(self._cache, [plan_key(plan_id)])).get(plan_key(plan_id))
+        if value is None:
+            return None
+        return StoredPlan(
+            routes=tuple(
+                tuple(LatLon(lat, lon) for lat, lon in polyline.decode(shape, POLYLINE_PRECISION))
+                for shape in value["routes"]
+            ),
+            start_utc=datetime.fromtimestamp(value["start"], UTC),
+            load_lb=value["load_lb"],
+            scenario=value["scenario"],
+        )
 
 
 # --- fail-open cache access ------------------------------------------------------------------

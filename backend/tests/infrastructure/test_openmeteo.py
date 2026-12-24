@@ -212,3 +212,11 @@ async def test_other_failures_are_upstream_unavailable(status: int) -> None:
 
     with pytest.raises(UpstreamUnavailable):
         await provider_answering(response).hourly(POINTS, START, 49)
+
+
+@pytest.mark.anyio
+async def test_the_rate_limit_gets_its_own_message() -> None:
+    body = {"reason": "Minutely API request limit exceeded. Please try again in one minute."}
+
+    with pytest.raises(UpstreamUnavailable, match="busy"):
+        await provider_answering(httpx.Response(429, json=body)).hourly(POINTS, START, 49)

@@ -59,17 +59,38 @@ VIA_OFFSET_MAX_MI: Final = 80.0
 VIA_POSITIONS: Final = (0.5, 0.33, 0.66)
 MAX_DETOUR_DURATION_RATIO: Final = 1.5
 
-# --- §7.8 Heatmap corridor (the route sampling step is an implementation choice)
+# --- §7.8 Heatmap corridor (the route sampling step is an implementation choice). The point
+# cap keeps one plan plus its heatmap inside Open-Meteo's free tier of ~600 locations a minute
+# (each location counts as one call; verified in Phase 5).
 CORRIDOR_SAMPLE_STEP_MI: Final = 5.0
 CORRIDOR_BUFFER_MI: Final = 40.0
 CORRIDOR_SIMPLIFY_TOLERANCE_MI: Final = 0.5
-CORRIDOR_MAX_POINTS: Final = 1_200
+CORRIDOR_MAX_POINTS: Final = 300
 CORRIDOR_GRID_START_DEG: Final = 0.15
 CORRIDOR_GRID_STEP_DEG: Final = 0.05
-CORRIDOR_GRID_MAX_DEG: Final = 0.5
+CORRIDOR_GRID_MAX_DEG: Final = 0.8
 
 # --- §7.9 Weather cache key rounding
 COORD_CACHE_DECIMALS: Final = 1
 
 # --- D11 Heatmap time axis
 HEATMAP_HOURS: Final = 48
+
+# --- D13 Forecast horizon: Open-Meteo serves today plus 15 more UTC days (Phase 1).
+FORECAST_DAYS: Final = 16
+
+# --- D16 Coverage: a bounding box around the contiguous US, with a little margin.
+CONTIGUOUS_US_MIN_LAT: Final = 24.3
+CONTIGUOUS_US_MAX_LAT: Final = 49.5
+CONTIGUOUS_US_MIN_LON: Final = -125.0
+CONTIGUOUS_US_MAX_LON: Final = -66.8
+
+# --- §9 Request rules
+MIN_LOAD_LB: Final = 1
+MAX_LOAD_LB: Final = 80_000
+MAX_DEPARTURE_PAST_HOURS: Final = 1
+SAME_PLACE_MI: Final = 1.0
+
+# --- §9 Display: route geometry sent to the browser is simplified to this tolerance.
+DISPLAY_SIMPLIFY_TOLERANCE_MI: Final = 0.05
+COORDINATE_DECIMALS: Final = 5

@@ -28,6 +28,17 @@ def test_grid_stays_under_the_point_budget(route: list[LatLon]) -> None:
     assert 0 < len(grid.points) <= CORRIDOR_MAX_POINTS
 
 
+def test_three_spread_out_cross_country_routes_still_fit_the_budget() -> None:
+    """Phase 5: Open-Meteo's free tier allows ~600 locations a minute for a plan and its
+    heatmap together, so the worst case (three distinct LA to NY routes) must stay under cap."""
+    north = [LatLon(p.lat + 1.5, p.lon) for p in LONG]
+    south = [LatLon(p.lat - 1.5, p.lon) for p in LONG]
+
+    grid = build_corridor([LONG, north, south])
+
+    assert 0 < len(grid.points) <= CORRIDOR_MAX_POINTS
+
+
 @pytest.mark.parametrize("route", [SHORT, MEDIUM], ids=["60mi", "dallas-denver"])
 def test_every_point_is_inside_the_buffer(route: list[LatLon]) -> None:
     grid = build_corridor([route])

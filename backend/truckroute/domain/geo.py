@@ -9,12 +9,20 @@ import math
 from collections.abc import Sequence
 from itertools import pairwise
 
-from truckroute.domain.constants import COORD_CACHE_DECIMALS, EARTH_RADIUS_MI
+from truckroute.domain.constants import (
+    CONTIGUOUS_US_MAX_LAT,
+    CONTIGUOUS_US_MAX_LON,
+    CONTIGUOUS_US_MIN_LAT,
+    CONTIGUOUS_US_MIN_LON,
+    COORD_CACHE_DECIMALS,
+    EARTH_RADIUS_MI,
+)
 from truckroute.domain.errors import InvalidGeometry
 from truckroute.domain.models import LatLon
 
 FULL_CIRCLE_DEG = 360.0
 HALF_CIRCLE_DEG = 180.0
+MIN_COSINE = 1e-6  # keeps longitude padding finite near the poles
 MILES_PER_DEGREE_LAT = math.radians(1) * EARTH_RADIUS_MI
 
 
@@ -111,3 +119,30 @@ def distance_point_to_polyline_miles(p: LatLon, polyline: Sequence[LatLon]) -> f
             continue
         best = min(best, projection.distance_to_segment(a, b))
     return best
+
+
+def in_contiguous_us(point: LatLon) -> bool:
+    """D16: only the lower 48 are supported. A bounding box is enough to keep out Alaska,
+    Hawaii and other continents; a route still has to exist between the two places."""
+    return (
+        CONTIGUOUS_US_MIN_LAT <= point.lat <= CONTIGUOUS_US_MAX_LAT
+        and CONTIGUOUS_US_MIN_LON <= point.lon <= CONTIGUOUS_US_MAX_LON
+    )
+
+
+def bounding_box(points: Sequence[LatLon], margin_mi: float) -> tuple[float, float, float, float]:
+    """[min_lon, min_lat, max_lon, max_lat] (GeoJSON order), padded by margin_mi on every side
+    so the heatmap corridor fits inside the frame."""
+    if not points:
+        raise ValueError("a bounding box needs at least one point")
+    min_lat = min(p.lat for p in points)
+    max_lat = max(p.lat for p in points)
+    lat_margin = margin_mi / MILES_PER_DEGREE_LAT
+    widest_lat = max(abs(min_lat), abs(max_lat))
+    lon_margin = lat_margin / max(math.cos(math.radians(widest_lat)), MIN_COSINE)
+    return (
+        min(p.lon for p in points) - lon_margin,
+        min_lat - lat_margin,
+        max(p.lon for p in points) + lon_margin,
+        max_lat + lat_margin,
+    )

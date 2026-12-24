@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from truckroute.domain.constants import FORECAST_DAYS
 from truckroute.domain.errors import BeyondForecastHorizon, InvalidTimestamp
 
 ONE_HOUR = timedelta(hours=1)
@@ -61,3 +62,11 @@ def forecast_window_for(etas_utc: Sequence[datetime]) -> ForecastWindow:
     return ForecastWindow(
         first_hour=forecast_hour_for(min(etas_utc)), last_hour=forecast_hour_for(max(etas_utc))
     )
+
+
+def last_forecast_hour(now_utc: datetime) -> datetime:
+    """The last hour the forecast provider can serve: the end of the 16th UTC day counting
+    today (Open-Meteo's limit, verified in Phase 1). Lets a request fail fast and lets the
+    heatmap shorten its time axis instead of asking for hours that do not exist."""
+    today = _require_utc(now_utc, "now_utc").replace(hour=0, minute=0, second=0, microsecond=0)
+    return today + timedelta(days=FORECAST_DAYS) - ONE_HOUR

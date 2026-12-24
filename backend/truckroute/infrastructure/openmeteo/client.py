@@ -21,6 +21,7 @@ HOUR_FORMAT = "%Y-%m-%dT%H:%M"
 COORD_FORMAT = "{:.4f}"
 HTTP_OK = 200
 HTTP_BAD_REQUEST = 400
+HTTP_TOO_MANY_REQUESTS = 429
 OUT_OF_RANGE_MARKER = "out of allowed range"
 
 FIXED_PARAMS = {
@@ -95,6 +96,14 @@ class OpenMeteoWeatherProvider:
             raise BeyondForecastHorizon(
                 "This trip goes beyond the available weather forecast (about 16 days ahead). "
                 "Choose an earlier departure."
+            )
+        if response.status_code == HTTP_TOO_MANY_REQUESTS:
+            # The free tier counts every location as one call, with per-minute, per-hour and
+            # per-day limits. Retrying at once would only add to the count.
+            logger.warning("%s rate limit: %s", SERVICE, response.text[:200])
+            raise UpstreamUnavailable(
+                "The weather service is busy right now (free-tier rate limit). "
+                "Please try again in a minute."
             )
         if response.status_code != HTTP_OK:
             logger.error(
