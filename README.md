@@ -6,9 +6,9 @@ truck will be there, and recommends a route by a strict safety order: No Travel 
 Severe, then High, then average risk, then drive time.
 A 48-hour weather-risk heatmap with a time slider shows how conditions move along the trip.
 
-- **Live app:** _added after deployment_ (see [docs/DEPLOY.md](docs/DEPLOY.md))
-- **API docs:** `<backend>/api/docs/` (Swagger UI) · OpenAPI schema at `<backend>/api/schema/`
-- **Demo links** (append to the live URL, or to `http://localhost:5173` locally). They leave tomorrow at 8:00 AM origin time, so they never expire:
+- **Live app:** <https://weather-truck-routing-pied.vercel.app>
+- **API docs:** <https://weather-truck-routing-api-gamma.vercel.app/api/docs/> (Swagger UI) · OpenAPI schema at <https://weather-truck-routing-api-gamma.vercel.app/api/schema/>
+- **Demo links** (append to <https://weather-truck-routing-pied.vercel.app>, or to `http://localhost:5173` locally). They leave tomorrow at 8:00 AM origin time, so they never expire:
   - Live weather, Dallas → Denver:
     `/?from=Dallas%2C+TX%2C+USA&from_at=32.7767%2C-96.797&from_tz=America%2FChicago&to=Denver%2C+CO%2C+USA&to_at=39.7392%2C-104.9903&to_tz=America%2FDenver&load=42000&every=25`
   - Scenario, winter storm on I-80, Salt Lake City → Omaha:

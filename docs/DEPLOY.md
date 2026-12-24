@@ -1,5 +1,9 @@
 # Deploying for free: Vercel (backend and frontend) + Upstash
 
+**Live now:** frontend <https://weather-truck-routing-pied.vercel.app>, backend <https://weather-truck-routing-api-gamma.vercel.app>. Both Vercel projects are connected to the
+GitHub repo, so every push to `main` redeploys them. The steps below are how they were set up,
+for reference or for a fresh copy.
+
 Everything runs on free tiers. No credit card is needed and nothing is billed:
 
 - **Backend:** a Vercel project with root `backend/`. Vercel's Python runtime serves Django as
