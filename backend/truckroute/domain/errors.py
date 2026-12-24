@@ -17,6 +17,14 @@ class InvalidCoordinate(DomainError):
     """A latitude or longitude is outside the valid range."""
 
 
+class InvalidGeometry(DomainError):
+    """A polyline or route shape is empty, degenerate or inconsistent with its distances."""
+
+
+class InvalidTimestamp(DomainError):
+    """A datetime is naive, not UTC, or not aligned to the hour where an hour is required."""
+
+
 class InvalidCheckpoints(DomainError):
     """Checkpoints or segments do not form a valid series along a route."""
 

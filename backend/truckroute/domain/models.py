@@ -3,9 +3,12 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import IntEnum, StrEnum
+from itertools import pairwise
 
 from truckroute.domain.constants import MAX_LATITUDE, MAX_LONGITUDE
 from truckroute.domain.errors import InvalidCheckpoints, InvalidCoordinate
+
+MIN_PROFILE_POINTS = 2
 
 
 class RiskLevel(IntEnum):
@@ -83,6 +86,40 @@ class CheckpointRisk:
 
 
 @dataclass(frozen=True, slots=True)
+class ManeuverTiming:
+    """One routing maneuver: the shape points it spans and how long it takes to drive."""
+
+    begin_shape_index: int
+    end_shape_index: int
+    time_s: float
+
+
+@dataclass(frozen=True, slots=True)
+class TimeProfile:
+    """Cumulative seconds at increasing route miles; ETAs interpolate linearly between entries."""
+
+    cum_miles: tuple[float, ...]
+    cum_seconds: tuple[float, ...]
+
+    def __post_init__(self) -> None:
+        if len(self.cum_miles) != len(self.cum_seconds) or len(self.cum_miles) < MIN_PROFILE_POINTS:
+            raise InvalidCheckpoints("a time profile needs matching miles and seconds (≥ 2 each)")
+        if self.cum_miles[0] != 0 or self.cum_seconds[0] != 0:
+            raise InvalidCheckpoints("a time profile must start at mile 0, second 0")
+        if not (_non_decreasing(self.cum_miles) and _non_decreasing(self.cum_seconds)):
+            raise InvalidCheckpoints("time profile miles and seconds must never decrease")
+
+
+@dataclass(frozen=True, slots=True)
+class RouteShape:
+    """Geometry, route miles at each point and duration: all alternatives logic needs."""
+
+    points: tuple[LatLon, ...]
+    cum_miles: tuple[float, ...]
+    duration_s: float
+
+
+@dataclass(frozen=True, slots=True)
 class Checkpoint:
     index: int
     mile: float
@@ -153,3 +190,7 @@ class Recommendation:
     deciding_criterion: RankingCriterion | None
     reason: str
     warning: str | None
+
+
+def _non_decreasing(values: tuple[float, ...]) -> bool:
+    return all(b >= a for a, b in pairwise(values))

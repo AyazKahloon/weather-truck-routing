@@ -45,7 +45,8 @@ CHECKPOINT_INTERVALS_MI: Final = (10, 25, 50)
 DEFAULT_CHECKPOINT_INTERVAL_MI: Final = 25
 DESTINATION_SNAP_MI: Final = 0.01
 
-# --- §7.6 Alternatives
+# --- §7.6 Alternatives (index cell size is an implementation choice for fast overlap checks)
+POLYLINE_INDEX_CELL_DEG: Final = 0.1
 REQUESTED_ALTERNATES: Final = 2
 MAX_ROUTES: Final = 3
 ROUTE_LABELS: Final = ("A", "B", "C")
@@ -58,7 +59,8 @@ VIA_OFFSET_MAX_MI: Final = 80.0
 VIA_POSITIONS: Final = (0.5, 0.33, 0.66)
 MAX_DETOUR_DURATION_RATIO: Final = 1.5
 
-# --- §7.8 Heatmap corridor
+# --- §7.8 Heatmap corridor (the route sampling step is an implementation choice)
+CORRIDOR_SAMPLE_STEP_MI: Final = 5.0
 CORRIDOR_BUFFER_MI: Final = 40.0
 CORRIDOR_SIMPLIFY_TOLERANCE_MI: Final = 0.5
 CORRIDOR_MAX_POINTS: Final = 1_200
