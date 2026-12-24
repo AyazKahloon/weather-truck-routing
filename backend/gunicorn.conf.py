@@ -1,4 +1,4 @@
-"""Gunicorn settings for production (Railway).
+"""Gunicorn settings for an optional always-on host such as Railway (the free deploy is Vercel).
 
 Threaded WSGI workers, not uvicorn/ASGI workers: the DRF views are synchronous wrappers around
 the async use cases, and under ASGI Django runs every synchronous view on one shared thread per

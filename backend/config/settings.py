@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -42,8 +43,9 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "config.urls"
+# The only entrypoint: Vercel serves ASGI_APPLICATION instead when it is set, and our sync views
+# run one at a time under ASGI (DECISIONS B26), so it is deliberately left out.
 WSGI_APPLICATION = "config.wsgi.application"
-ASGI_APPLICATION = "config.asgi.application"
 
 # The app is stateless: plans live in the cache, so no database is configured.
 DATABASES: dict[str, dict[str, str]] = {}
@@ -76,10 +78,14 @@ if not DEBUG:
 SILENCED_SYSTEM_CHECKS = [
     "security.W003",  # CSRF: no cookies or sessions; every endpoint is anonymous JSON.
     "security.W008",  # HTTPS redirect: the host's edge forces HTTPS; its health check uses HTTP.
-    "security.W021",  # HSTS preload: needs a domain we own, not a shared *.up.railway.app one.
+    "security.W021",  # HSTS preload: needs a domain we own, not a shared *.vercel.app one.
 ]
 
 UPSTASH_REDIS_URL = env("UPSTASH_REDIS_URL")
+# On Vercel each request may land on a different short-lived instance, so plans (looked up again
+# by the heatmap), quotas and rate limits must live in Redis. Fail at start-up, not at random.
+if env.bool("VERCEL", default=False) and not UPSTASH_REDIS_URL:
+    raise ImproperlyConfigured("UPSTASH_REDIS_URL is required on Vercel (shared cache).")
 if UPSTASH_REDIS_URL:
     CACHES = {
         "default": {
@@ -114,6 +120,7 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Weather-Aware Truck Routing API",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {"DecidingCriterionEnum": "truckroute.api.serializers.CRITERIA"},
 }
 
 STADIA_MAPS_API_KEY = env("STADIA_MAPS_API_KEY")

@@ -12,6 +12,8 @@ from truckroute.domain import constants as c
 LOCAL_TIME_FORMATS = ["%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S"]
 MAX_LABEL_CHARS = 200
 MAX_QUERY_CHARS = 100
+# Ranking criteria in priority order; one enum in the schema (SPECTACULAR_SETTINGS).
+CRITERIA = ["no_travel_mi", "severe_mi", "high_mi", "avg_risk", "duration_s"]
 
 
 # --- requests --------------------------------------------------------------------------------
@@ -121,9 +123,7 @@ class DepartureAdviceSerializer(serializers.Serializer[dict[str, object]]):
     departure_utc = serializers.DateTimeField()
     offset_hours = serializers.IntegerField(min_value=2, max_value=12)
     route_id = serializers.CharField()
-    criterion = serializers.ChoiceField(
-        choices=["no_travel_mi", "severe_mi", "high_mi", "avg_risk", "duration_s"]
-    )
+    criterion = serializers.ChoiceField(choices=CRITERIA)
     reason = serializers.CharField()
 
 
@@ -132,7 +132,7 @@ class PlanResponseSerializer(serializers.Serializer[dict[str, object]]):
     departure_utc = serializers.DateTimeField()
     recommended_route_id = serializers.CharField()
     deciding_criterion = serializers.ChoiceField(
-        choices=["no_travel_mi", "severe_mi", "high_mi", "avg_risk", "duration_s"],
+        choices=CRITERIA,
         allow_null=True,
         help_text="The summary field that separated the winner from the runner-up.",
     )

@@ -113,8 +113,8 @@ assumed. Each one is backed by tests or measurements.
   views are synchronous wrappers around async use cases. Under ASGI, Django runs every
   synchronous view on one shared thread per worker, so a 30-second cross-country plan would block
   every other request. With `gthread`, each request gets its own thread and event loop.
-- **B27 · No HTTPS redirect in the app.** Railway's edge forces HTTPS, and its internal health
-  check uses plain HTTP. HSTS, the proxy SSL header, nosniff and X-Frame-Options are on when
+- **B27 · No HTTPS redirect in the app.** The host's edge forces HTTPS (Vercel; Railway too, whose
+  internal health check uses plain HTTP). HSTS, the proxy SSL header, nosniff and X-Frame-Options are on when
   `DEBUG` is off.
 
 ### Departure-time advisor (Phase 10)
@@ -130,3 +130,15 @@ assumed. Each one is backed by tests or measurements.
   makes them unable to show a departure advisor: re-planning later brings the storm back with
   it. The new scenario counts its hours from midnight UTC instead (severe storms north-west of
   Dallas from about 5 AM to noon Central time), so leaving later really does miss them.
+
+### Free hosting
+
+- **B30 · Hosted for free on Vercel instead of Railway** (the owner's decision: no paid plan).
+  The backend is a second Vercel project; Vercel's Python runtime serves Django through
+  `config/wsgi.py`. Consequences: (1) Upstash Redis becomes required, because instances share no
+  memory and the heatmap looks its plan up by id; settings refuse to start on Vercel without it.
+  (2) `ASGI_APPLICATION` was removed, because Vercel serves it in preference to WSGI and B26
+  rules ASGI out. (3) "Must not sleep" (spec §2) becomes "no long wake-ups": an idle backend
+  cold-starts in a second or two, not the tens of seconds of a sleeping free server, so no
+  keep-alive pinger is needed. `railway.json` and `gunicorn.conf.py` remain for an optional
+  always-on host.

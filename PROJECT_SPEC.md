@@ -700,6 +700,11 @@ Each phase ends with: all tests passing, `ruff` + `mypy` + `tsc` + `eslint` clea
 - Heatmap layer, slider with hour blending, play button, risk strip, linked hover, optional truck marker. Apply every rule in 10.4. Profile and record the FPS.
 
 ### Phase 8: Deploy
+> **Changed 2026-12-25 (owner's decision, DECISIONS B30):** no paid Railway plan. The backend is
+> deployed for free as a second Vercel project (Django on Vercel's Python runtime, `backend/vercel.json`),
+> with Upstash Redis required. "Must not sleep" becomes "no long wake-ups": cold starts of a second or
+> two instead. See `docs/DEPLOY.md`. The Railway text below is kept as the original plan.
+
 - Backend on Railway using its native Python build (Railpack/Nixpacks from `pyproject.toml`, **no Dockerfile**), started with gunicorn + uvicorn workers for async views, Upstash Redis in the **same region**, frontend on Vercel. CORS limited to the frontend origin. Set up an uptime monitor.
 - Verify on a fresh browser and on a phone.
 

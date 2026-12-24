@@ -330,11 +330,6 @@
           "weather"
         ]
       },
-      "CriterionEnum": {
-        "enum": ["no_travel_mi", "severe_mi", "high_mi", "avg_risk", "duration_s"],
-        "type": "string",
-        "description": "* `no_travel_mi` - no_travel_mi\n* `severe_mi` - severe_mi\n* `high_mi` - high_mi\n* `avg_risk` - avg_risk\n* `duration_s` - duration_s"
-      },
       "DecidingCriterionEnum": {
         "enum": ["no_travel_mi", "severe_mi", "high_mi", "avg_risk", "duration_s"],
         "type": "string",
@@ -356,7 +351,7 @@
             "type": "string"
           },
           "criterion": {
-            "$ref": "#/components/schemas/CriterionEnum"
+            "$ref": "#/components/schemas/DecidingCriterionEnum"
           },
           "reason": {
             "type": "string"

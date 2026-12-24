@@ -121,22 +121,22 @@ search need `STADIA_MAPS_API_KEY`.
 
 ### Environment variables
 
-| Name                                     | Where            | Purpose                                                                   |
-| ---------------------------------------- | ---------------- | ------------------------------------------------------------------------- |
-| `DJANGO_SECRET_KEY`                      | backend          | Django signing key                                                        |
-| `DJANGO_DEBUG`                           | backend          | `false` in production                                                     |
-| `ALLOWED_HOSTS`                          | backend          | comma-separated host names                                                |
-| `CORS_ALLOWED_ORIGINS`                   | backend          | the frontend origin(s)                                                    |
-| `STADIA_MAPS_API_KEY`                    | backend (secret) | truck routing and place search                                            |
-| `UPSTASH_REDIS_URL`                      | backend (secret) | `rediss://` TCP URL; empty → in-memory cache                              |
-| `ROUTING_DAILY_CAP`, `GEOCODE_DAILY_CAP` | backend          | daily ceilings on Stadia calls                                            |
-| `EMPTY_TRUCK_LB`                         | backend          | empty tractor-trailer weight added to the load for routing                |
-| `OPEN_METEO_BASE_URL`                    | backend          | forecast API base URL                                                     |
-| `NUM_PROXIES`                            | backend          | proxy hops in front of the app (1 on Railway), for per-client rate limits |
-| `LOG_LEVEL`                              | backend          | logging level                                                             |
-| `WEB_CONCURRENCY`, `GUNICORN_THREADS`    | backend          | gunicorn workers and threads (defaults 2 and 8)                           |
-| `VITE_API_BASE_URL`                      | frontend         | backend URL                                                               |
-| `VITE_MAP_STYLE_URL`                     | frontend         | basemap style (default: OpenFreeMap Positron)                             |
+| Name                                     | Where            | Purpose                                                                  |
+| ---------------------------------------- | ---------------- | ------------------------------------------------------------------------ |
+| `DJANGO_SECRET_KEY`                      | backend          | Django signing key                                                       |
+| `DJANGO_DEBUG`                           | backend          | `false` in production                                                    |
+| `ALLOWED_HOSTS`                          | backend          | comma-separated host names                                               |
+| `CORS_ALLOWED_ORIGINS`                   | backend          | the frontend origin(s)                                                   |
+| `STADIA_MAPS_API_KEY`                    | backend (secret) | truck routing and place search                                           |
+| `UPSTASH_REDIS_URL`                      | backend (secret) | `rediss://` TCP URL; required when hosted, empty → in-memory cache       |
+| `ROUTING_DAILY_CAP`, `GEOCODE_DAILY_CAP` | backend          | daily ceilings on Stadia calls                                           |
+| `EMPTY_TRUCK_LB`                         | backend          | empty tractor-trailer weight added to the load for routing               |
+| `OPEN_METEO_BASE_URL`                    | backend          | forecast API base URL                                                    |
+| `NUM_PROXIES`                            | backend          | proxy hops in front of the app (1 on Vercel), for per-client rate limits |
+| `LOG_LEVEL`                              | backend          | logging level                                                            |
+| `WEB_CONCURRENCY`, `GUNICORN_THREADS`    | backend          | gunicorn workers and threads (defaults 2 and 8)                          |
+| `VITE_API_BASE_URL`                      | frontend         | backend URL                                                              |
+| `VITE_MAP_STYLE_URL`                     | frontend         | basemap style (default: OpenFreeMap Positron)                            |
 
 ## Tests
 
@@ -198,6 +198,8 @@ a property test checks that it never suggests a worse key).
 - **Weather is a model forecast** (Open-Meteo, about 16 days ahead), not observed conditions or
   official warnings. Trips must finish within the forecast window.
 - **The contiguous US only.**
+- **Free hosting has cold starts.** After a few idle minutes, the first request to the backend
+  takes a second or two longer while Vercel starts an instance (DECISIONS B30).
 - **Alternatives:** when the router returns fewer than three distinct routes, detours are forced
   through via-points. On some trips only two routes are possible, and the app says so.
 
@@ -215,7 +217,7 @@ a property test checks that it never suggests a worse key).
 
 - [DECISIONS.md](DECISIONS.md): every interpretation of the brief and every build decision, with
   reasons
-- [docs/DEPLOY.md](docs/DEPLOY.md): Railway + Vercel setup
+- [docs/DEPLOY.md](docs/DEPLOY.md): free hosting on Vercel (backend and frontend) + Upstash
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md): fps and API measurements
 - [docs/REVIEW.md](docs/REVIEW.md): the independent review
 - [LOOM_SCRIPT.md](LOOM_SCRIPT.md): the walkthrough video script
