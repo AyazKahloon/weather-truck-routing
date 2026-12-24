@@ -38,6 +38,8 @@ extend-exclude = [".venv"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "N", "RUF"]
+# The spec names domain errors without an Error suffix (InvalidWeatherValue, NoRouteFound, ...).
+ignore = ["N818"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["truckroute", "config", "tests"]
